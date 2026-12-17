@@ -3265,18 +3265,17 @@
 
       // Imagen de referencia con Nano Banana 3 (modelo de imagen por defecto de Flow):
       // /api/generate type:'image' → job → wait → /media → dataURL.
-      async function flowGenerateImage(acc, project, prompt, aspect) {
+      async function flowGenerateImage(acc, project, prompt, aspect, refPaths) {
         await flowEnsureProject(acc);
-        const gen = await flowApiCall('generate', {
-          project,
-          scenes: [{
-            prompt,
-            type: 'image',
-            aspect_ratio: aspect || '9:16',
-            download_quality: 'original',
-            retries: 1
-          }]
-        }, acc.id);
+        const scenePayload = {
+          prompt,
+          type: 'image',
+          aspect_ratio: aspect || '9:16',
+          download_quality: 'original',
+          retries: 1
+        };
+        if (refPaths && refPaths.length) scenePayload.reference_images = refPaths.slice(0, 3);
+        const gen = await flowApiCall('generate', { project, scenes: [scenePayload] }, acc.id);
         const jobId = gen.job_id || (gen.jobs && gen.jobs[0] && gen.jobs[0].id) || gen.id;
         if (!jobId) throw new Error('Flow no devolvió job para la imagen');
         let job = null;
@@ -4479,7 +4478,12 @@
         const partBar = document.getElementById('partTopBar');
         const totalDur = formatSeconds(part.scenes.length * (Number(series.config.clipDuration) || 8));
         const doneCount = part.scenes.filter(s => s.flowDone).length;
+        const nextAct = nextProductionAction(series, part);
         partBar.innerHTML = `
+          <div class="subbox" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;border-left:3px solid var(--cue-amber);padding:8px 10px;flex-wrap:wrap">
+            <span style="font-size:12px;color:var(--text-main)"><strong>Siguiente paso:</strong> ${escapeHtml(nextAct.label)}</span>
+            <button type="button" data-action="next-action" data-step="${nextAct.step}" class="btn btn-primary btn-sm" style="margin-left:auto">Ir al paso</button>
+          </div>
           <div class="part-tabs">
             ${series.parts.map((p, idx) => `
               <button type="button" data-part-select="${idx}" class="part-tab ${idx === series.activePartIndex ? 'active' : ''}">
@@ -4498,6 +4502,28 @@
         document.getElementById('correctionStepBadge').textContent = stepObj.label;
         renderNotes(series);
         renderTimelineStrip(series, part);
+      }
+
+      // "Siguiente paso" de la producción: el primer eslabón pendiente de la cadena
+      // sets → retratos → stills → videos → CapCut.
+      const NEXT_STEP_NAV = {
+        inicio: 'Resumen', estilo: 'Estilo', historia: 'Historia', desglose: 'Guion',
+        personajes: 'Elenco', escenas: 'Rodaje', animacion: 'Animación', titulo: 'Portada', publicacion: 'CapCut'
+      };
+      function nextProductionAction(series, part) {
+        if (series.locations.some(l => !l.imageData)) {
+          return { step: 'estilo', label: 'Genera los fondos de las sets con Nano Banana 3' };
+        }
+        if (series.characters.some(c => !c.imageData)) {
+          return { step: 'personajes', label: 'Crea los retratos del elenco con Nano Banana 3' };
+        }
+        if (part.scenes.some(s => !s.imageData)) {
+          return { step: 'escenas', label: `Genera los stills 9:16 de las escenas pendientes (${part.scenes.filter(s => !s.imageData).length})` };
+        }
+        if (part.scenes.some(s => !s.flowDone && !sessionVideoUrls[s.id])) {
+          return { step: 'escenas', label: `Genera o vincula los videos pendientes (${part.scenes.filter(s => !s.flowDone && !sessionVideoUrls[s.id]).length})` };
+        }
+        return { step: 'publicacion', label: 'Clips listos: organiza el lote y exporta a CapCut' };
       }
 
       function renderTimelineStrip(series, part) {
@@ -6157,6 +6183,13 @@
       });
 
       document.getElementById('partTopBar').addEventListener('click', function (e) {
+        const nextBtn = e.target.closest('[data-action="next-action"]');
+        if (nextBtn) {
+          const navLabel = NEXT_STEP_NAV[nextBtn.dataset.step] || 'Resumen';
+          const nav = [...document.querySelectorAll('.nav-item')].find(n => n.textContent.includes(navLabel));
+          if (nav) nav.click();
+          return;
+        }
         const btn = e.target.closest('button[data-part-select]');
         if (!btn) return;
         const series = getActiveSeries();
@@ -6638,7 +6671,21 @@
               const acc = getActiveFlowAccount();
               if (!acc) throw new Error('No hay cuentas Flow configuradas');
               const prompt = buildSceneImagePrompt(sc, series, part);
-              const dataUrl = await flowGenerateImage(acc, `minidrama-${series.id}-stills`, prompt, '9:16');
+              // Cadena de consistencia: el still referencia el fondo de la set y los
+              // personajes de Flow (asset:), y el video hereda todo vía first_frame=still.
+              const loc = getLocationObj(series, sc.locationId);
+              const refPaths = [];
+              if (loc && loc.imageData) {
+                if (!loc.flowSetPath) {
+                  loc.flowSetPath = await flowUpload(acc, loc.imageData, `set-${series.id}-${normalizeKey(loc.name).replace(/[^a-z0-9]+/g, '_').slice(0, 24)}.png`);
+                }
+                refPaths.push(loc.flowSetPath);
+              }
+              for (const cid of (sc.characterIds || [])) {
+                const ch = series.characters.find(c => c.id === cid);
+                if (ch && ch.flowCharacterName && refPaths.length < 3) refPaths.push(`asset:${ch.flowCharacterName}`);
+              }
+              const dataUrl = await flowGenerateImage(acc, `minidrama-${series.id}-stills`, prompt, '9:16', refPaths);
               pushUndoSnapshot();
               sc.imageData = dataUrl;
               bumpStats('stills');
@@ -6694,6 +6741,10 @@
           if (fi) fi.click();
         } else if (action === 'batch-move') {
           batchMove(Number(el.dataset.batchIdx), Number(el.dataset.batchDir));
+        } else if (action === 'next-action') {
+          const navLabel = NEXT_STEP_NAV[el.dataset.step] || 'Resumen';
+          const nav = [...document.querySelectorAll('.nav-item')].find(n => n.textContent.includes(navLabel));
+          if (nav) nav.click();
         } else if (action === 'copy-last-frame') {
           const sc = part.scenes[Number(el.dataset.sceneIdx)];
           if (sc && sc.lastFrameData) {

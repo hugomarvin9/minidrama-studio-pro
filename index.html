@@ -6586,7 +6586,10 @@
               renderAll();
               showToast(`Still 9:16 de la escena ${sc.number} generado con Nano Banana 3`);
             } catch (e) {
-              showToast(`Error generando el still: ${String(e.message).slice(0, 140)}`, 'error');
+              const msg = String(e.message);
+              showToast(/tile menu|unusual activity|policy/i.test(msg)
+                ? 'Google marcó la sesión automatizada de Flow (unusual activity). Genera a mano en tu pestaña de Flow (el prompt ya está copiable aquí) o espera el enfriamiento de la cuenta; no insistas con el modo automático.'
+                : `Error generando el still: ${msg.slice(0, 140)}`, /tile menu|unusual activity|policy/i.test(msg) ? 'warn' : 'error');
             } finally {
               btn.disabled = false;
               btn.innerHTML = originalHtml;
@@ -6771,7 +6774,10 @@
               renderAll();
               showToast(`Personaje ${char.name} creado en Flow como «${result.characterName}» (gratis). Las escenas lo referenciarán como asset:`);
             } catch (err) {
-              showToast(`Error generando imagen: ${err.message}`, 'error');
+              const msg = String(err.message);
+              showToast(/tile menu|unusual activity|policy/i.test(msg)
+                ? 'Google marcó la sesión automatizada de Flow (unusual activity). Genera a mano en tu pestaña de Flow (el prompt ya está copiable aquí) o espera el enfriamiento de la cuenta; no insistas con el modo automático.'
+                : `Error generando imagen: ${msg.slice(0, 140)}`, /tile menu|unusual activity|policy/i.test(msg) ? 'warn' : 'error');
             } finally {
               btn.disabled = false;
               btn.innerHTML = originalHtml;

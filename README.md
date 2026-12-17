@@ -19,6 +19,20 @@ con producción de imágenes y videos en **Google Flow** vía [flow-mcp](https:/
    reset automático. Al agotarse una cuenta, la rotación salta a la siguiente con créditos.
 5. **Entrega CapCut** — SRT + `draft_content.json` + ZIP (lienzo 1080×1920).
 
+## Cómo ejecutar
+
+Están corriendo (si acabas de leer esto, vérificalo con `netstat`):
+
+1. **Instancia flow-mcp** (cuenta principal, puerto 8787): `cd C:\Users\hugot\flow-mcp && node dist/index.js`
+2. **Proxy CORS** (para el modo file:// y cuentas extra): `node flow-proxy.mjs` (puerto 8790)
+3. **Despliega la app al checkout de flow-mcp** (para que la sirva con el token inyectado):
+   copia `index.html` del repo a `flow-mcp\studio\index.html` y a `flow-mcp\minidrama.html`
+4. **Abre http://127.0.0.1:8787/** — la app se sirve desde flow-mcp, el token llega inyectado
+   (same-origin, sin CORS). Las cuentas en otros puertos hablan por el proxy.
+
+También funciona abriendo `index.html` con doble clic (file://): en ese modo todo pasa por el
+proxy 8790 y el token se auto-detecta con el botón «Detectar» del modal de cuentas.
+
 ## Puesta en marcha (una vez por cuenta Google)
 
 flow-mcp abre su propia ventana de Chrome y usa **un perfil por instalación**. Para varias cuentas,

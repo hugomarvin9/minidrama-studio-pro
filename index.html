@@ -2728,6 +2728,17 @@
         const port = (acc && acc.port) || FLOW_DEFAULT_PORT;
         return `${FLOW_PROXY_BASE}/proxy/${port}`;
       }
+      // flow-mcp sustituye su placeholder de token (literal en FLOW_TOKEN_INLINE) cuando sirve
+      // esta página en su raíz (http://127.0.0.1:8787/). Si la página viene de ahí, las llamadas a esa
+      // instancia son same-origin y no necesitan proxy ni detección de token.
+      const FLOW_TOKEN_INLINE = "__FLOW_TOKEN__";
+      const SERVED_TOKEN = /^https?:$/.test(location.protocol) && FLOW_TOKEN_INLINE.indexOf('__FLOW_TOKEN__') === -1
+        ? FLOW_TOKEN_INLINE : '';
+      const PAGE_PORT = Number(location.port) || 0;
+      function accBase(acc) {
+        if (SERVED_TOKEN && acc && acc.port === PAGE_PORT) return '';
+        return accountBaseUrl(acc);
+      }
       const FLOW_CREDITS_PER_VIDEO = 10;
       const FLOW_DAILY_CREDITS = 50;
       const FLOW_MAIN_CREDITS = 1000;
@@ -2962,7 +2973,7 @@
         } catch (err) {
           throw new Error(`No hay instancia flow-mcp en el puerto ${acc.port}. Levántala (node dist/index.js) y corre el proxy (node flow-proxy.mjs). ${err.message}`);
         }
-        const m = html.match(/const\s+TOKEN\s*=\s*"([^"]+)"/);
+        const m = html.match(/const\s+FLOW_TOKEN_INLINE\s*=\s*"([^"]+)"/) || html.match(/const\s+TOKEN\s*=\s*"([^"]+)"/);
         if (!m) throw new Error(`Token no encontrado en el panel del puerto ${acc.port}`);
         acc.token = m[1];
         saveState();
@@ -2970,6 +2981,7 @@
       }
 
       async function ensureAccountToken(acc) {
+        if (SERVED_TOKEN && acc && acc.port === PAGE_PORT) return SERVED_TOKEN;
         if (acc.token) return acc.token;
         return flowAutoDetectToken(acc);
       }
@@ -2981,7 +2993,7 @@
         const bin = atob(b64);
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const res = await fetch(`${accountBaseUrl(acc)}/api/upload?name=${encodeURIComponent(name)}`, {
+        const res = await fetch(`${accBase(acc)}/api/upload?name=${encodeURIComponent(name)}`, {
           method: 'POST',
           headers: { 'x-flow-token': token, 'Content-Type': 'application/octet-stream' },
           body: bytes
@@ -2996,7 +3008,7 @@
         const acc = (accountId && flowAccounts.find(a => a.id === accountId)) || getActiveFlowAccount();
         if (!acc) throw new Error('No hay cuentas Flow configuradas');
         const token = await ensureAccountToken(acc);
-        const res = await fetch(`${accountBaseUrl(acc)}/api/${endpoint}`, {
+        const res = await fetch(`${accBase(acc)}/api/${endpoint}`, {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',

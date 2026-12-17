@@ -1,0 +1,4 @@
+# Secretos locales: nunca al repo público
+image-api.local.json
+*.local.json
+.env

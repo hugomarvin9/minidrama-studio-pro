@@ -1445,6 +1445,7 @@
         { id: 'desglose', label: 'Guion Técnico' },
         { id: 'personajes', label: 'Elenco' },
         { id: 'escenas', label: 'Rodaje Flow' },
+        { id: 'biblioteca', label: 'Biblioteca' },
         { id: 'animacion', label: 'Animación' },
         { id: 'titulo', label: 'Portada 9:16' },
         { id: 'publicacion', label: 'Entrega CapCut' }
@@ -4728,6 +4729,7 @@
           case 'desglose': main.innerHTML = viewDesglose(series, part); break;
           case 'personajes': main.innerHTML = viewPersonajes(series); break;
           case 'escenas': main.innerHTML = viewEscenas(series, part); break;
+          case 'biblioteca': main.innerHTML = viewBiblioteca(series); break;
           case 'animacion': main.innerHTML = viewAnimacion(series, part); break;
           case 'titulo':
             main.innerHTML = viewTitulo(series, part);
@@ -5520,6 +5522,73 @@
                 </article>
               `;
             }).join('')}
+          </div>
+        `;
+      }
+
+      function viewBiblioteca(series) {
+        // Escanea flow-mcp-out para assets existentes (sets, personajes, stills)
+        // En el navegador no podemos leer FS directo, así que usamos un índice
+        // que se construye al generar/descargar assets.
+        const assetIndex = state.assetLibrary || {};
+        const sets = assetIndex.sets || [];
+        const characters = assetIndex.characters || [];
+        const stills = assetIndex.stills || [];
+
+        return `
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Biblioteca de Assets</h1>
+              <p class="page-desc">Assets generados en todos los proyectos. Arrastra a Sets/Personajes/Escenas para reutilizar.</p>
+            </div>
+            <button type="button" data-action="refresh-asset-library" class="btn btn-ghost btn-sm">${icon('refresh-cw', 12)}<span>Escanear flow-mcp-out</span></button>
+          </div>
+
+          <div class="grid-3" style="margin-top:12px">
+            <section class="panel">
+              <h3 style="font-size:13px;margin-bottom:8px;color:var(--accent)">Sets / Fondos (${sets.length})</h3>
+              <div class="grid-sets" style="min-height:120px">
+                ${sets.length ? sets.map(a => `
+                  <div class="subbox dropzone" data-asset-set="${escapeHtml(a.path)}" style="display:flex;flex-direction:column;gap:6px">
+                    <img src="${a.thumb || a.path}" alt="${escapeHtml(a.name)}" style="width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:4px;border:1px solid var(--border)" />
+                    <div style="display:flex;gap:6px;align-items:center">
+                      <span class="mono" style="font-size:10px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(a.name)}</span>
+                      <button type="button" data-action="use-asset-set" data-path="${escapeHtml(a.path)}" class="btn btn-primary btn-xs">Usar</button>
+                    </div>
+                  </div>
+                `).join('') : '<div style="text-align:center;color:var(--text-dim);padding:20px">Sin sets aún. Genera fondos en Estilo y Sets.</div>'}
+              </div>
+            </section>
+
+            <section class="panel">
+              <h3 style="font-size:13px;margin-bottom:8px;color:var(--cue-green)">Personajes (${characters.length})</h3>
+              <div class="grid-2" style="min-height:120px">
+                ${characters.length ? characters.map(a => `
+                  <div class="subbox dropzone" data-asset-char="${escapeHtml(a.path)}" style="display:flex;flex-direction:column;gap:6px">
+                    <img src="${a.thumb || a.path}" alt="${escapeHtml(a.name)}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:4px;border:1px solid var(--border)" />
+                    <div style="display:flex;gap:6px;align-items:center">
+                      <span class="mono" style="font-size:10px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(a.name)}</span>
+                      <button type="button" data-action="use-asset-char" data-path="${escapeHtml(a.path)}" class="btn btn-primary btn-xs">Usar</button>
+                    </div>
+                  </div>
+                `).join('') : '<div style="text-align:center;color:var(--text-dim);padding:20px">Sin personajes. Genera retratos en Elenco.</div>'}
+              </div>
+            </section>
+
+            <section class="panel">
+              <h3 style="font-size:13px;margin-bottom:8px;color:var(--accent)">Stills 9:16 (${stills.length})</h3>
+              <div class="grid-3" style="min-height:120px">
+                ${stills.length ? stills.map(a => `
+                  <div class="subbox dropzone" data-asset-still="${escapeHtml(a.path)}" style="display:flex;flex-direction:column;gap:6px">
+                    <img src="${a.thumb || a.path}" alt="${escapeHtml(a.name)}" style="width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:4px;border:1px solid var(--border)" />
+                    <div style="display:flex;gap:6px;align-items:center">
+                      <span class="mono" style="font-size:10px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(a.name)}</span>
+                      <button type="button" data-action="use-asset-still" data-path="${escapeHtml(a.path)}" class="btn btn-primary btn-xs">Usar</button>
+                    </div>
+                  </div>
+                `).join('') : '<div style="text-align:center;color:var(--text-dim);padding:20px">Sin stills. Genera en Rodaje Flow.</div>'}
+              </div>
+            </section>
           </div>
         `;
       }
@@ -6820,6 +6889,32 @@
           saveState();
           renderAll();
           showToast(`Prompt ${kind === 'img' ? 'imagen' : 'video'} restaurado (v${hist.length - idx})`);
+        } else if (action === 'use-asset-set') {
+          const loc = series.locations.find(l => l.id === el.dataset.path || l.imageData === el.dataset.path);
+          if (loc) {
+            loc.imageData = el.dataset.path;
+            saveState();
+            renderAll();
+            showToast('Fondo de set aplicado');
+          }
+        } else if (action === 'use-asset-char') {
+          const ch = series.characters.find(c => c.id === el.dataset.path || c.imageData === el.dataset.path);
+          if (ch) {
+            ch.imageData = el.dataset.path;
+            saveState();
+            renderAll();
+            showToast('Retrato de personaje aplicado');
+          }
+        } else if (action === 'use-asset-still') {
+          const sc = part.scenes.find(s => s.id === el.dataset.path || s.imageData === el.dataset.path);
+          if (sc) {
+            sc.imageData = el.dataset.path;
+            saveState();
+            renderAll();
+            showToast('Still 9:16 aplicado a la escena');
+          }
+        } else if (action === 'refresh-asset-library') {
+          showToast('Escaneo manual no disponible en navegador. Los assets se indexan al generarse/descargarse.', 'warn');
         } else if (action === 'gen-loc-bg') {
           const loc = series.locations.find(l => l.id === el.dataset.locId);
           if (!loc) return;

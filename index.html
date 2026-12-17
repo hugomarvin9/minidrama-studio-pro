@@ -3954,6 +3954,52 @@
         };
       }
 
+      // Exportar paquete .capcut oficial (zip con draft_content.json + media)
+      async function exportCapCutPackage(series, part) {
+        const draft = buildCapCutDesktopDraft(series, part);
+        const draftJson = JSON.stringify(draft, null, 2);
+
+        // Collect media files from sessionVideoUrls and local stills
+        const mediaFiles = [];
+        for (let i = 0; i < part.scenes.length; i++) {
+          const sc = part.scenes[i];
+          const fileName = getClipFilename(part, sc);
+          const url = sessionVideoUrls[sc.id] || sc.imageData;
+          if (url) {
+            try {
+              const res = await fetch(url);
+              const blob = await res.blob();
+              mediaFiles.push({ name: fileName, blob });
+            } catch (e) {
+              console.warn('No se pudo leer', fileName, e);
+            }
+          }
+        }
+
+        // Build zip: draft_content.json + media files
+        const enc = new TextEncoder();
+        const draftBlob = new Blob([enc.encode(draftJson)], { type: 'application/json' });
+        mediaFiles.push({ name: 'draft_content.json', blob: draftBlob });
+
+        // Read all blobs to ArrayBuffer
+        const zipEntries = [];
+        for (const m of mediaFiles) {
+          const bytes = new Uint8Array(await m.blob.arrayBuffer());
+          zipEntries.push({ name: m.name, bytes });
+        }
+
+        const zip = await buildZipStore(zipEntries);
+
+        const zipBlob = new Blob([zip], { type: 'application/zip' });
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${series.title.replace(/[^a-z0-9]+/gi, '_')}_Parte${part.number}.capcut`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast(`Paquete .capcut generado: ${mediaFiles.length - 1} clips + draft_content.json`);
+      }
+
       function scanSceneFlowRisks(sc) {
         const hay = `${sc.dialogue || ''} ${sc.action || ''} ${sc.sfx || ''}`;
         const hits = [];
@@ -6255,7 +6301,11 @@
       // Dropdown export actions
       document.querySelector('[data-action="export-srt"]').addEventListener('click', exportActivePartSrt);
       document.querySelector('[data-action="export-zip"]').addEventListener('click', exportActivePartZip);
-      document.querySelector('[data-action="export-capcut"]').addEventListener('click', exportCapCutPackage);
+      document.querySelector('[data-action="export-capcut"]').addEventListener('click', async () => {
+        const series = getActiveSeries();
+        const part = getActivePart(series);
+        await exportCapCutPackage(series, part);
+      });
       document.querySelector('[data-action="export-json"]').addEventListener('click', function () {
         const series = getActiveSeries();
         downloadTextFile(JSON.stringify(series, null, 2), `${normalizeKey(series.title).replace(/[^a-z0-9]+/g, '_') || 'serie'}.json`, 'application/json');

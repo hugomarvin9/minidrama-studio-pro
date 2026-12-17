@@ -954,6 +954,24 @@
       background: rgba(229, 160, 13, 0.1);
       border: 1px solid rgba(229, 160, 13, 0.3);
     }
+    .flow-connection-status {
+      display: inline-flex;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-left: 8px;
+      background: var(--border-strong);
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .flow-connection-status.connected {
+      background: var(--cue-green);
+      box-shadow: 0 0 8px var(--cue-green);
+    }
+    .flow-connection-status.checking {
+      background: var(--cue-amber);
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
     .flow-account-progress {
       height: 6px;
       background: var(--bg-panel);
@@ -3425,8 +3443,9 @@
           <div class="flow-account-card ${acc.active ? 'active' : ''}" data-account-id="${acc.id}">
             <div class="flow-account-header">
               <span class="flow-account-name">
-                ${acc.type === 'main' ? '⭐ Cuenta Principal' : `Cuenta Diaria ${idx}`}
-                ${acc.active ? ' <span class="badge badge-ok">ACTIVA</span>' : ''}
+                ${acc.type === 'main' ? '⭐' : '🔄'} ${escapeHtml(acc.email || `Cuenta ${acc.type}`)}
+                ${acc.active ? '<span class="badge badge-ok">ACTIVA</span>' : ''}
+                <span class="flow-connection-status" data-account="${acc.id}"></span>
               </span>
               <span class="flow-account-status ${acc.credits >= FLOW_CREDITS_PER_VIDEO ? 'ok' : 'low'}">
                 ${acc.credits}/${acc.maxCredits} créditos
@@ -3457,6 +3476,29 @@
             </div>
           </div>
         `).join('');
+      checkAllFlowConnections();
+      }
+
+      async function checkAllFlowConnections() {
+        const statuses = document.querySelectorAll('.flow-connection-status');
+        for (const el of statuses) {
+          el.className = 'flow-connection-status checking';
+        }
+        for (const acc of flowAccounts) {
+          const el = document.querySelector(`.flow-connection-status[data-account="${acc.id}"]`);
+          if (!el) continue;
+          try {
+            const status = await flowStatus(acc.id);
+            const connected = status.flow?.signedIn && status.flow?.inProject;
+            el.className = 'flow-connection-status ' + (connected ? 'connected' : '');
+            el.title = connected 
+              ? `Conectado: ${status.flow.plan || 'Free'} · ${status.flow.credits_remaining} créditos`
+              : 'Sin conexión (verificar token/puerto)';
+          } catch (e) {
+            el.className = 'flow-connection-status';
+            el.title = `Error: ${String(e.message).slice(0, 80)}`;
+          }
+        }
       }
 
       function updateFlowAccountEmail(accountId, email) {
@@ -3586,6 +3628,7 @@
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <button type="button" class="btn btn-primary" id="addFlowAccountBtn">${icon('plus', 13)} Añadir cuenta diaria</button>
                 <button type="button" class="btn btn-ghost" id="testFlowConnectionBtn">${icon('wifi', 13)} Probar conexión activa</button>
+                <button type="button" class="btn btn-ghost" id="checkAllFlowBtn">${icon('refresh-cw', 13)} Probar todas</button>
                 <button type="button" class="btn btn-ghost" id="resetDailyCreditsBtn">${icon('swap', 13)} Forzar reset diario</button>
               </div>
             </div>
@@ -3625,6 +3668,14 @@
             btn.disabled = false;
             btn.innerHTML = `${icon('wifi', 13)} Probar conexión activa`;
           }
+        };
+        modal.querySelector('#checkAllFlowBtn').onclick = async () => {
+          const btn = modal.querySelector('#checkAllFlowBtn');
+          btn.disabled = true;
+          btn.textContent = 'Probando...';
+          await checkAllFlowConnections();
+          btn.disabled = false;
+          btn.innerHTML = `${icon('refresh-cw', 13)} Probar todas`;
         };
         modal.querySelector('#resetDailyCreditsBtn').onclick = () => {
           const now = Date.now();

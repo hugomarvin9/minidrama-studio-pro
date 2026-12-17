@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0c0d10" />
+  <meta name="color-scheme" content="dark light" />
   <title>Minidrama Studio Pro — Suite de Guion, Google Flow y CapCut</title>
   <style>
     /* ==========================================================================
@@ -311,6 +313,13 @@
     .input:focus, .select:focus, .textarea:focus {
       outline: none;
       border-color: var(--accent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+    /* Focus visible ring for keyboard navigation on all interactive elements */
+    button:focus-visible, .btn:focus-visible, .nav-item:focus-visible, .part-tab:focus-visible,
+    .seg-btn:focus-visible, .tl-clip:focus-visible, .ref-pill:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
     .select-compact {
       height: 30px;
@@ -1056,8 +1065,8 @@
     </div>
 
     <div class="topbar-group" style="flex-wrap:wrap">
-      <button id="btnUndo" type="button" class="btn btn-icon btn-sm" title="Deshacer (Ctrl+Z)" disabled></button>
-      <button id="btnRedo" type="button" class="btn btn-icon btn-sm" title="Rehacer (Ctrl+Y)" disabled></button>
+      <button id="btnUndo" type="button" class="btn btn-icon btn-sm" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled></button>
+      <button id="btnRedo" type="button" class="btn btn-icon btn-sm" title="Rehacer (Ctrl+Y)" aria-label="Rehacer" disabled></button>
       <div id="saveStatusBadge" class="save-pill" title="Guardado automático local en IndexedDB">
         <span id="saveDot" class="save-dot"></span>
         <span id="saveText">Guardado</span>
@@ -1152,7 +1161,7 @@
               <span style="font-size:11.5px;color:var(--text-dim)">Guarda recordatorios locales o copia un pedido con contexto completo</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <input id="correctionInput" type="text" placeholder="Ej. Acortar la réplica de Ricardo en escena 2 o cambiar iluminación del despacho..." class="input" style="flex:1;min-width:220px" />
+              <input id="correctionInput" type="text" placeholder="Ej. Acortar la réplica de Ricardo en escena 2 o cambiar iluminación del despacho…" aria-label="Nota de dirección o ajuste" class="input" style="flex:1;min-width:220px" />
               <button id="btnSaveNote" type="button" class="btn">Guardar nota</button>
               <button id="btnCopyCorrection" type="button" class="btn btn-primary">Copiar pedido</button>
             </div>
@@ -1215,9 +1224,9 @@
 
       <!-- Transport Controls -->
       <div style="display:flex;gap:6px">
-        <button id="btnPrevSlide" type="button" class="btn btn-sm btn-icon" title="Escena anterior"></button>
-        <button id="btnTogglePlay" type="button" class="btn btn-primary btn-sm" style="flex:1"></button>
-        <button id="btnNextSlide" type="button" class="btn btn-sm btn-icon" title="Siguiente escena"></button>
+        <button id="btnPrevSlide" type="button" class="btn btn-sm btn-icon" title="Escena anterior" aria-label="Escena anterior"></button>
+        <button id="btnTogglePlay" type="button" class="btn btn-primary btn-sm" style="flex:1" aria-label="Reproducir o pausar"></button>
+        <button id="btnNextSlide" type="button" class="btn btn-sm btn-icon" title="Siguiente escena" aria-label="Siguiente escena"></button>
       </div>
 
       <!-- Inspector Details -->
@@ -1255,11 +1264,11 @@
   <section id="printSheet" aria-hidden="true"></section>
 
   <!-- Modal: Nueva Serie -->
-  <div id="newSeriesModal" class="modal-backdrop hidden">
+  <div id="newSeriesModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="newSeriesModalTitle">
     <div class="modal-card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-        <h2 style="font-size:16px;font-weight:700">Nueva serie de minidrama</h2>
-        <button id="btnCloseModal" type="button" class="btn btn-ghost btn-icon btn-sm">&times;</button>
+        <h2 id="newSeriesModalTitle" style="font-size:16px;font-weight:700">Nueva serie de minidrama</h2>
+        <button id="btnCloseModal" type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Cerrar">&times;</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:12px">
         <div>
@@ -1307,16 +1316,17 @@
   </div>
 
   <!-- Modal: Pegar JSON -->
-  <div id="pasteGeminiModal" class="modal-backdrop hidden">
+  <div id="pasteGeminiModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pasteGeminiModalTitle">
     <div class="modal-card" style="max-width:600px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
         <div>
-          <h2 style="font-size:16px;font-weight:700">Importar serie desde bloque JSON</h2>
+          <h2 id="pasteGeminiModalTitle" style="font-size:16px;font-weight:700">Importar serie desde bloque JSON</h2>
           <p style="font-size:12px;color:var(--text-muted);margin-top:2px">Pega el JSON generado en tu chat (incluso con etiquetas ```json). Los nombres de personajes y locaciones se vinculan automáticamente.</p>
         </div>
-        <button id="btnClosePasteModal" type="button" class="btn btn-ghost btn-icon btn-sm">&times;</button>
+        <button id="btnClosePasteModal" type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Cerrar">&times;</button>
       </div>
-      <textarea id="pasteGeminiInput" rows="10" placeholder='{"title": "...", "parts": [...]}' class="textarea mono" style="font-size:12px"></textarea>
+      <label for="pasteGeminiInput" class="sr-only">JSON de la serie</label>
+      <textarea id="pasteGeminiInput" rows="10" placeholder='{"title": "...", "parts": [...]}' class="textarea mono" style="font-size:12px" spellcheck="false"></textarea>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
         <button id="btnCancelPasteModal" type="button" class="btn">Cancelar</button>
         <button id="btnConfirmPasteGemini" type="button" class="btn btn-primary">Cargar serie</button>
@@ -1325,7 +1335,7 @@
   </div>
 
   <!-- Toast Stack -->
-  <div id="toastContainer" class="toast-stack"></div>
+  <div id="toastContainer" class="toast-stack" role="status" aria-live="polite" aria-atomic="false"></div>
 
   <script>
     (function () {
@@ -2201,10 +2211,11 @@
             const charSectionMatch = imgPrompt.match(/PERSONAJES EN ESTA ESCENA[^:]*:\s*([\s\S]*?)(?=\n\s*(?:ACCIÓN|CÁMARA|ILUMINACIÓN|EXPRESIÓN|PROHIBIDO|$))/i);
             if (charSectionMatch) {
               const charText = charSectionMatch[1];
-              // Find character names (they appear before the first colon in each description)
-              const charNames = [...charText.matchAll(/;\s*([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ\s]+?):/g)].map(m => m[1].trim());
+              // Find character names (they appear before the first colon in each description).
+              // Los nombres pueden llevar una nota entre paréntesis, ej. "TOMÁS (no habla...):"
+              const charNames = [...charText.matchAll(/;\s*([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ\s]*?)(?:\([^)]*\))?\s*:/g)].map(m => m[1].trim());
               // Also check for first character (no leading semicolon)
-              const firstCharMatch = charText.match(/^([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ\s]+?):/);
+              const firstCharMatch = charText.match(/^([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ\s]*?)(?:\([^)]*\))?\s*:/);
               if (firstCharMatch) charNames.unshift(firstCharMatch[1].trim());
 
               currentScene.characterIds = charNames.map(name => {
@@ -2329,6 +2340,27 @@
           const line = lines[i];
           const trimmed = line.trim();
 
+          // GUARD: guarda los buffers de prompt pendientes al tocar un encabezado
+          // estructural. Los headers de parte/escena y de prompt se procesan antes
+          // en el loop, así que sin este guard los buffers acumulados se pierden.
+          if (expectingImagePrompt || expectingVideoPrompt) {
+            const hitsPromptHeader = trimmed.startsWith('**Prompt de imagen') || trimmed.startsWith('**Prompt de video');
+            const hitsStructuralHeader = trimmed.startsWith('##') || trimmed.startsWith('# ');
+            if (hitsPromptHeader || hitsStructuralHeader) {
+              if (expectingImagePrompt) {
+                if (currentScene) currentScene.imagePrompt = imagePromptBuffer.trim();
+                expectingImagePrompt = false;
+                imagePromptBuffer = '';
+              }
+              if (expectingVideoPrompt) {
+                if (currentScene) currentScene.videoPrompt = videoPromptBuffer.trim();
+                expectingVideoPrompt = false;
+                videoPromptBuffer = '';
+              }
+              // Sin continue: el handler correspondiente procesa esta línea abajo
+            }
+          }
+
           // Title
           if (trimmed.startsWith('# «') && !result.title) {
             const match = trimmed.match(/# «([^»]+)»/);
@@ -2357,11 +2389,14 @@
           }
           if (inPersonajes && trimmed.startsWith('- ')) {
             // Character entry: "- NICOLÁS: hombre latinoamericano..." or "- TOMÁS (no habla...): hombre..."
-            const match = trimmed.match(/-\s*([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ\s\(\)]+?):\s*(.*)/);
+            // El paréntesis puede contener minúsculas (notas como "no habla en ninguna
+            // escena"): se captura aparte para no romper el match del nombre.
+            const match = trimmed.match(/-\s*([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ\s]*?)(?:\(([^)]*)\))?\s*:\s*(.*)/);
             if (match) {
               flushPersonaje();
               currentPersonajeName = match[1].trim();
-              personajeBuffer = match[2].trim();
+              const charNote = (match[2] || '').trim();
+              personajeBuffer = (charNote ? `[${charNote}] ` : '') + match[3].trim();
             } else if (currentPersonajeName) {
               personajeBuffer += ' ' + trimmed.replace(/^-\s*/, '').trim();
             }
@@ -2510,6 +2545,16 @@
             }
             continue;
           }
+        }
+
+        // Flush pendientes de la última escena antes de cerrar
+        if (expectingImagePrompt && currentScene) {
+          currentScene.imagePrompt = imagePromptBuffer.trim();
+          expectingImagePrompt = false;
+        }
+        if (expectingVideoPrompt && currentScene) {
+          currentScene.videoPrompt = videoPromptBuffer.trim();
+          expectingVideoPrompt = false;
         }
 
         // Flush last scene
@@ -6463,20 +6508,22 @@
           const btn = el;
           const originalHtml = btn.innerHTML;
           btn.disabled = true;
-          btn.innerHTML = `${icon('play', 12)} Generando...`;
-          try {
-            const result = await nanoBananaGenerateCharacterImage(char, series);
-            pushUndoSnapshot();
-            char.imageData = result.imageData;
-            saveState();
-            renderAll();
-            showToast(`Retrato de ${char.name} generado con Nano Banana 3 (cuenta: ${result.accountUsed})${result.retried ? ' [reintentado]' : ''}`);
-          } catch (err) {
-            showToast(`Error generando imagen: ${err.message}`, 'error');
-          } finally {
-            btn.disabled = false;
-            btn.innerHTML = originalHtml;
-          }
+          btn.innerHTML = `${icon('play', 12)} Generando…`;
+          (async () => {
+            try {
+              const result = await nanoBananaGenerateCharacterImage(char, series);
+              pushUndoSnapshot();
+              char.imageData = result.imageData;
+              saveState();
+              renderAll();
+              showToast(`Retrato de ${char.name} generado con Nano Banana 3 (cuenta: ${result.accountUsed})${result.retried ? ' [reintentado]' : ''}`);
+            } catch (err) {
+              showToast(`Error generando imagen: ${err.message}`, 'error');
+            } finally {
+              btn.disabled = false;
+              btn.innerHTML = originalHtml;
+            }
+          })();
         } else if (action === 'copy-char-img') {
           const char = series.characters.find(c => c.id === el.dataset.charId);
           if (char) copyEntityImageOrFallback(char, 'Elenco');

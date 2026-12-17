@@ -2988,19 +2988,31 @@
           'Consistency lock: same face, hair, build and clothing in every scene.'
         ].filter(Boolean).join(' ');
 
-        const payload = { name: character.name, describe };
-        if (character.imageData) {
-          // Ya tienes imagen de referencia: súbela y fija el personaje de Flow en ella
-          payload.image = await flowUpload(account, character.imageData, `char-${character.id}.png`);
+        // 1) Personaje reutilizable en Flow (gratis, da referencias asset:<nombre>): best effort.
+        //    Si el menú izquierdo de Flow está plegado, Flow lo rechaza; seguimos con la imagen.
+        try {
+          const payload = { name: character.name, describe };
+          if (character.imageData) {
+            payload.image = await flowUpload(account, character.imageData, `char-${character.id}.png`);
+          }
+          const result = await flowApiCall('character', payload, account.id);
+          character.flowCharacterName = (result && (result.name || (result.character && result.character.name))) || character.name;
+          character.flowCharacterAccount = account.id;
+        } catch (e) {
+          showToast(`Personaje de Flow no creado (${String(e.message).slice(0, 90)}). Genero solo la imagen de referencia.`, 'warn');
         }
 
-        const result = await flowApiCall('character', payload, account.id);
-        const charName = (result && (result.name || (result.character && result.character.name))) || character.name;
-        character.flowCharacterName = charName;
-        character.flowCharacterAccount = account.id;
+        // 2) Retrato de referencia con Nano Banana 3 (modelo de imagen por defecto)
+        const project = 'minidrama-' + series.id + '-chars';
+        const dataUrl = await flowGenerateImage(
+          account, project,
+          `${describe} Vertical portrait, waist up, neutral pose, soft studio light.`,
+          '3:4'
+        );
+        character.imageData = dataUrl;
         saveState();
         renderAll();
-        return { characterName: charName, accountUsed: account.id, imageData: (result && result.image) || character.imageData || null };
+        return { characterName: character.flowCharacterName || character.name, accountUsed: account.id, imageData: dataUrl };
       }
 
       // Build Flow video prompt WITH character reference images injected
@@ -3109,6 +3121,7 @@
       async function flowGenerateVideo(project, prompt, options = {}, accountId = null) {
         const account = accountId ? flowAccounts.find(a => a.id === accountId) : getActiveFlowAccount();
         if (!account) throw new Error('No hay cuentas con créditos disponibles');
+        await flowEnsureProject(account);
 
         // Sanitize prompt for content filter
         const sanitizedPrompt = sanitizeFlowPrompt(prompt);
@@ -3197,6 +3210,54 @@
         saveState();
         renderFlowAccountsUI();
         return results;
+      }
+
+      // flow-mcp pierde el proyecto abierto al reiniciar: lo reabre solo antes de generar.
+      async function flowEnsureProject(acc) {
+        try {
+          const st = await flowApiCall('status', { detailed: true }, acc.id);
+          if (st && st.flow && st.flow.inProject) return true;
+        } catch (e) { /* se intenta crear igual */ }
+        await flowApiCall('new_project', { title: 'Minidrama' }, acc.id);
+        return true;
+      }
+
+      // Lee un archivo generado (png/mp4) por /media y lo devuelve como dataURL para el HTML.
+      async function flowFetchMediaDataUrl(acc, path) {
+        const token = await ensureAccountToken(acc);
+        const res = await fetch(`${accBase(acc)}/media?path=${encodeURIComponent(path)}`, {
+          headers: { 'x-flow-token': token }
+        });
+        if (!res.ok) throw new Error(`No se pudo leer el archivo de Flow: HTTP ${res.status}`);
+        const blob = await res.blob();
+        return await new Promise((resolve, reject) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(fr.result);
+          fr.onerror = reject;
+          fr.readAsDataURL(blob);
+        });
+      }
+
+      // Imagen de referencia con Nano Banana 3 (modelo de imagen por defecto de Flow):
+      // /api/generate type:'image' → job → wait → /media → dataURL.
+      async function flowGenerateImage(acc, project, prompt, aspect) {
+        await flowEnsureProject(acc);
+        const gen = await flowApiCall('generate', {
+          project,
+          scenes: [{
+            prompt,
+            type: 'image',
+            aspect_ratio: aspect || '9:16',
+            download_quality: 'original',
+            retries: 1
+          }]
+        }, acc.id);
+        const jobId = gen.job_id || (gen.jobs && gen.jobs[0] && gen.jobs[0].id) || gen.id;
+        if (!jobId) throw new Error('Flow no devolvió job para la imagen');
+        const job = await flowWaitForJob(jobId, 240000, acc.id);
+        const path = job && job.files && job.files[0];
+        if (!path) throw new Error('El job de imagen no trajo archivo');
+        return flowFetchMediaDataUrl(acc, path);
       }
 
       // Generate all videos for a part using buildFlowVideoPromptWithRefs (with character reference images)
@@ -3450,6 +3511,9 @@
       globalThis.flowUpload = flowUpload;
       globalThis.accountBaseUrl = accountBaseUrl;
       globalThis.syncFlowCredits = syncFlowCredits;
+      globalThis.flowEnsureProject = flowEnsureProject;
+      globalThis.flowFetchMediaDataUrl = flowFetchMediaDataUrl;
+      globalThis.flowGenerateImage = flowGenerateImage;
       globalThis.setActiveAccount = setActiveAccount;
       globalThis.renderFlowAccountsUI = renderFlowAccountsUI;
       globalThis.sanitizeFlowPrompt = sanitizeFlowPrompt;
@@ -5230,6 +5294,7 @@
                     <div style="display:flex;gap:6px;flex-wrap:wrap">
                       <button type="button" data-action="toggle-scene-prompt" data-scene-idx="${sIdx}" class="btn btn-sm">${sc.showPrompt ? 'Ocultar' : 'Ver prompt'}</button>
                       <button type="button" data-action="copy-scene-prompt" data-scene-idx="${sIdx}" class="btn btn-primary btn-sm">${icon('copy', 12)}<span>Prompt imagen</span></button>
+                      <button type="button" data-action="generate-scene-still" data-scene-idx="${sIdx}" class="btn btn-sm" title="Genera el still 9:16 con Nano Banana 3 y lo carga en la escena">${icon('film', 12)}<span>Generar still</span></button>
                       <label class="btn btn-sm" style="cursor:pointer">
                         <span>${sc.imageData ? 'Cambiar 9:16' : 'Subir 9:16'}</span>
                         <input type="file" accept="image/*" data-upload-scene="${sIdx}" class="hidden" />
@@ -6491,6 +6556,31 @@
           saveState();
           renderAll();
           showToast(`Parte ${part.number} suavizada para Google Flow`);
+        } else if (action === 'generate-scene-still') {
+          const sc = part.scenes[Number(el.dataset.sceneIdx)];
+          if (!sc) return;
+          const btn = el;
+          const originalHtml = btn.innerHTML;
+          btn.disabled = true;
+          btn.innerHTML = `${icon('play', 12)} Generando…`;
+          (async () => {
+            try {
+              const acc = getActiveFlowAccount();
+              if (!acc) throw new Error('No hay cuentas Flow configuradas');
+              const prompt = buildSceneImagePrompt(sc, series, part);
+              const dataUrl = await flowGenerateImage(acc, `minidrama-${series.id}-stills`, prompt, '9:16');
+              pushUndoSnapshot();
+              sc.imageData = dataUrl;
+              saveState();
+              renderAll();
+              showToast(`Still 9:16 de la escena ${sc.number} generado con Nano Banana 3`);
+            } catch (e) {
+              showToast(`Error generando el still: ${String(e.message).slice(0, 140)}`, 'error');
+            } finally {
+              btn.disabled = false;
+              btn.innerHTML = originalHtml;
+            }
+          })();
         } else if (action === 'copy-last-frame') {
           const sc = part.scenes[Number(el.dataset.sceneIdx)];
           if (sc && sc.lastFrameData) {

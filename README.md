@@ -21,6 +21,9 @@ con producción de imágenes y videos en **Google Flow** vía [flow-mcp](https:/
 
 ## Cómo ejecutar
 
+Doble clic en `start-all.cmd` lanza el stack completo (proxy CORS + instancia flow-mcp).
+O a mano:
+
 Están corriendo (si acabas de leer esto, vérificalo con `netstat`):
 
 1. **Instancia flow-mcp** (cuenta principal, puerto 8787): `cd C:\Users\hugot\flow-mcp && node dist/index.js`

@@ -3435,11 +3435,11 @@
             <div class="flow-account-details">
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
                 <input type="email" placeholder="Email de la cuenta Google" value="${acc.email}"
-                  onchange="updateFlowAccountEmail('${acc.id}', this.value)" class="input" style="flex:2;min-width:170px;margin-bottom:8px" />
+                  data-acct-email="${acc.id}" class="input" style="flex:2;min-width:170px;margin-bottom:8px" aria-label="Email de la cuenta Google" />
                 <input type="number" min="1024" max="65535" placeholder="Puerto" value="${acc.port || FLOW_DEFAULT_PORT}"
-                  onchange="setAccountPort('${acc.id}', this.value)" class="input" style="width:86px;margin-bottom:8px" title="Puerto de la instancia flow-mcp de esta cuenta" />
+                  data-acct-port="${acc.id}" class="input" style="width:86px;margin-bottom:8px" title="Puerto de la instancia flow-mcp de esta cuenta" aria-label="Puerto de la instancia flow-mcp" />
                 <input type="password" placeholder="Token (se auto-detecta)" value="${acc.token}"
-                  onchange="setAccountToken('${acc.id}', this.value)" class="input" style="flex:2;min-width:150px;margin-bottom:8px" />
+                  data-acct-token="${acc.id}" class="input" style="flex:2;min-width:150px;margin-bottom:8px" aria-label="Token de flow-mcp" />
                 <button type="button" data-action="detect-token" data-account-id="${acc.id}" class="btn btn-sm" style="height:30px">${icon('wifi', 12)} Detectar</button>
               </div>
               <div class="flow-account-progress">
@@ -4640,6 +4640,7 @@
         }
         for (const c of root.querySelectorAll('input, select, textarea')) {
           if (!c.getAttribute('aria-label') && !c.id && c.getAttribute('placeholder')) c.setAttribute('aria-label', c.getAttribute('placeholder'));
+          if (!c.getAttribute('aria-label') && c.getAttribute('title') && c.type !== 'file') c.setAttribute('aria-label', c.getAttribute('title'));
         }
       }
 
@@ -5341,7 +5342,7 @@
                       <button type="button" data-action="toggle-scene-prompt" data-scene-idx="${sIdx}" class="btn btn-sm">${sc.showPrompt ? 'Ocultar' : 'Ver prompt'}</button>
                       <button type="button" data-action="copy-scene-prompt" data-scene-idx="${sIdx}" class="btn btn-primary btn-sm">${icon('copy', 12)}<span>Prompt imagen</span></button>
                       <button type="button" data-action="generate-scene-still" data-scene-idx="${sIdx}" class="btn btn-sm" title="Genera el still 9:16 con Nano Banana 3 y lo carga en la escena">${icon('film', 12)}<span>Generar still</span></button>
-                      <select onchange="setSceneFix(${sIdx}, this.value)" class="select select-compact" style="max-width:158px" title="Corregir intento fallido: refuerza el prompt al instante">
+                      <select data-fix-idx="${sIdx}" class="select select-compact" style="max-width:158px" title="Corregir intento fallido: refuerza el prompt al instante" aria-label="Corregir intento fallido de la escena ${sc.number}">
                         <option value="" ${!sc.flowFix ? 'selected' : ''}>Corregir intento…</option>
                         <option value="rostro" ${sc.flowFix === 'rostro' ? 'selected' : ''}>Blindar rostro/vestuario</option>
                         <option value="camara" ${sc.flowFix === 'camara' ? 'selected' : ''}>Cámara fija / mín. mov.</option>
@@ -5566,12 +5567,11 @@
 
           <div class="subbox" style="margin-bottom:14px">
             <div style="font-size:12.5px;font-weight:700;margin-bottom:6px">Organizador de lote .mp4 → CapCut</div>
-            <div id="batchDropZone" style="border:2px dashed var(--border-strong);border-radius:8px;padding:14px;text-align:center;color:var(--text-muted);font-size:12px"
-                 ondragover="event.preventDefault()" ondrop="batchDrop(event)">
+            <div id="batchDropZone" style="border:2px dashed var(--border-strong);border-radius:8px;padding:14px;text-align:center;color:var(--text-muted);font-size:12px">
               Arrastra aquí los .mp4 de Flow (llegan con nombres aleatorios) — se renoman en orden exacto
               <span class="mono" style="color:var(--cue-amber)">P${part.number}_01_….mp4 … P${part.number}_12_….mp4</span> para CapCut Desktop.<br>
-              <button type="button" class="btn btn-sm" style="margin-top:8px" onclick="document.getElementById('batchFileInput').click()">${icon('upload', 12)}<span>Seleccionar .mp4</span></button>
-              <input type="file" id="batchFileInput" accept="video/mp4,video/*" multiple class="hidden" onchange="batchAddFiles(this.files)" />
+              <button type="button" data-action="batch-pick" class="btn btn-sm" style="margin-top:8px">${icon('upload', 12)}<span>Seleccionar .mp4</span></button>
+              <input type="file" id="batchFileInput" accept="video/mp4,video/*" multiple class="hidden" data-batch-input />
             </div>
             <div id="batchList" style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${renderBatchList(series, part)}</div>
             <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
@@ -6689,6 +6689,11 @@
           batchDownloadAll();
         } else if (action === 'batch-zip') {
           batchZip();
+        } else if (action === 'batch-pick') {
+          const fi = document.getElementById('batchFileInput');
+          if (fi) fi.click();
+        } else if (action === 'batch-move') {
+          batchMove(Number(el.dataset.batchIdx), Number(el.dataset.batchDir));
         } else if (action === 'copy-last-frame') {
           const sc = part.scenes[Number(el.dataset.sceneIdx)];
           if (sc && sc.lastFrameData) {
@@ -7433,8 +7438,8 @@
             <video src="${c.url}" muted preload="metadata" style="width:34px;height:60px;object-fit:cover;border-radius:4px;flex:none"></video>
             <span class="mono" style="font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(c.name)}</span>
             <span class="mono" style="font-size:11px;color:var(--cue-amber);flex:none">${escapeHtml(batchClipName(series, part, i))}</span>
-            <button type="button" class="btn btn-ghost btn-icon btn-sm" onclick="batchMove(${i}, -1)" aria-label="Subir en el orden">↑</button>
-            <button type="button" class="btn btn-ghost btn-icon btn-sm" onclick="batchMove(${i}, 1)" aria-label="Bajar en el orden">↓</button>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" data-action="batch-move" data-batch-idx="${i}" data-batch-dir="-1" aria-label="Subir en el orden">↑</button>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" data-action="batch-move" data-batch-idx="${i}" data-batch-dir="1" aria-label="Bajar en el orden">↓</button>
           </div>`).join('');
       }
       function batchDownloadAll() {
@@ -7609,6 +7614,31 @@
         };
         show(0);
       }
+
+      // Eventos delegados: selects/inputs que antes usaban onchange inline y drag&drop de la zona de lote.
+      document.addEventListener('change', function (e) {
+        const t = e.target;
+        if (!t || !t.closest) return;
+        const fixSel = t.closest('select[data-fix-idx]');
+        if (fixSel) { setSceneFix(fixSel.dataset.fixIdx, fixSel.value); return; }
+        const batchInput = t.closest('[data-batch-input]');
+        if (batchInput) { batchAddFiles(batchInput.files); batchInput.value = ''; return; }
+        const acctEmail = t.closest('[data-acct-email]');
+        if (acctEmail) { updateFlowAccountEmail(acctEmail.dataset.acctEmail, acctEmail.value); return; }
+        const acctPort = t.closest('[data-acct-port]');
+        if (acctPort) { setAccountPort(acctPort.dataset.acctPort, acctPort.value); return; }
+        const acctToken = t.closest('[data-acct-token]');
+        if (acctToken) { setAccountToken(acctToken.dataset.acctToken, acctToken.value); }
+      });
+      document.addEventListener('dragover', function (e) {
+        if (e.target && e.target.closest && e.target.closest('#batchDropZone')) e.preventDefault();
+      });
+      document.addEventListener('drop', function (e) {
+        if (e.target && e.target.closest && e.target.closest('#batchDropZone')) {
+          e.preventDefault();
+          batchDrop(e);
+        }
+      });
 
       function initCraftGrain() {
         try {

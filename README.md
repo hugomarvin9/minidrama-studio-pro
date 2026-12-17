@@ -21,8 +21,8 @@ con producción de imágenes y videos en **Google Flow** vía [flow-mcp](https:/
 
 ## Cómo ejecutar
 
-Doble clic en `start-all.cmd` lanza el stack completo (proxy CORS + instancia flow-mcp).
-O a mano:
+Doble clic en `EJECUTAR.bat` lanza el stack completo (proxy CORS + instancia flow-mcp) y abre
+el navegador; es idempotente: si los servidores ya corren, no los duplica. O a mano:
 
 Están corriendo (si acabas de leer esto, vérificalo con `netstat`):
 

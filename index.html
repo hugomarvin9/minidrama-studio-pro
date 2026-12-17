@@ -2988,21 +2988,8 @@
           'Consistency lock: same face, hair, build and clothing in every scene.'
         ].filter(Boolean).join(' ');
 
-        // 1) Personaje reutilizable en Flow (gratis, da referencias asset:<nombre>): best effort.
-        //    Si el menú izquierdo de Flow está plegado, Flow lo rechaza; seguimos con la imagen.
-        try {
-          const payload = { name: character.name, describe };
-          if (character.imageData) {
-            payload.image = await flowUpload(account, character.imageData, `char-${character.id}.png`);
-          }
-          const result = await flowApiCall('character', payload, account.id);
-          character.flowCharacterName = (result && (result.name || (result.character && result.character.name))) || character.name;
-          character.flowCharacterAccount = account.id;
-        } catch (e) {
-          showToast(`Personaje de Flow no creado (${String(e.message).slice(0, 90)}). Genero solo la imagen de referencia.`, 'warn');
-        }
-
-        // 2) Retrato de referencia con Nano Banana 3 (modelo de imagen por defecto)
+        // 1) Retrato de referencia con Nano Banana 3 (modelo de imagen por defecto).
+        //    PRIMERO la imagen: es lo que debe verse en el HTML pase lo que pase con Flow Characters.
         const project = 'minidrama-' + series.id + '-chars';
         const dataUrl = await flowGenerateImage(
           account, project,
@@ -3012,6 +2999,20 @@
         character.imageData = dataUrl;
         saveState();
         renderAll();
+
+        // 2) Personaje reutilizable en Flow (gratis, da referencias asset:<nombre>): best effort.
+        //    Si el menú izquierdo de Flow está plegado, Flow lo rechaza; la imagen ya quedó cargada.
+        try {
+          const imagePath = await flowUpload(account, dataUrl, `char-${character.id}.png`);
+          const payload = { name: character.name, describe, image: imagePath };
+          const result = await flowApiCall('character', payload, account.id);
+          character.flowCharacterName = (result && (result.name || (result.character && result.character.name))) || character.name;
+          character.flowCharacterAccount = account.id;
+          saveState();
+          renderAll();
+        } catch (e) {
+          showToast(`Personaje de Flow no creado (${String(e.message).slice(0, 90)}). La imagen de referencia sí quedó cargada.`, 'warn');
+        }
         return { characterName: character.flowCharacterName || character.name, accountUsed: account.id, imageData: dataUrl };
       }
 
@@ -3254,8 +3255,18 @@
         }, acc.id);
         const jobId = gen.job_id || (gen.jobs && gen.jobs[0] && gen.jobs[0].id) || gen.id;
         if (!jobId) throw new Error('Flow no devolvió job para la imagen');
-        const job = await flowWaitForJob(jobId, 240000, acc.id);
-        const path = job && job.files && job.files[0];
+        let job = null;
+        try {
+          job = await flowWaitForJob(jobId, 420000, acc.id);
+        } catch (e) { /* el tile pudo quedar en Flow aunque el menú de descarga falle */ }
+        let path = job && job.files && job.files[0];
+        if (!path) {
+          // El menú de la tile es frágil: intenta recuperar el archivo ya generado con /api/download
+          const dl = await flowApiCall('download', { project, assets: [project], quality: 'original' }, acc.id).catch(() => null);
+          const list = (dl && (dl.files || dl.assets || dl.paths)) || [];
+          const first = list[0];
+          path = first ? (typeof first === 'string' ? first : (first.path || first.name)) : null;
+        }
         if (!path) throw new Error('El job de imagen no trajo archivo');
         return flowFetchMediaDataUrl(acc, path);
       }

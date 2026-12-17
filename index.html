@@ -3353,6 +3353,7 @@
               referenceImages: refs,
               firstFrame
             });
+            pushPromptHistory(scene.id, 'vid', prompt);
 
             // Wait for completion and fetch the downloaded file
             if (genResult.job_id) {
@@ -3594,6 +3595,8 @@
       globalThis.flowGenerateImage = flowGenerateImage;
       globalThis.setSceneFix = setSceneFix;
       globalThis.buildSceneImagePrompt = buildSceneImagePrompt;
+      globalThis.getPromptHistory = getPromptHistory;
+      globalThis.renderPromptHistory = renderPromptHistory;
       globalThis.batchDrop = batchDrop;
       globalThis.batchMove = batchMove;
       globalThis.batchAddFiles = batchAddFiles;
@@ -4556,8 +4559,49 @@
         renderTimelineStrip(series, part);
       }
 
-      // "Siguiente paso" de la producción: el primer eslabón pendiente de la cadena
-      // sets → retratos → stills → videos → CapCut.
+      // Prompt history per scene (for diff/undo)
+      const promptHistory = new Map(); // sceneId -> { img: [], vid: [] }
+      function pushPromptHistory(sceneId, kind, prompt) {
+        if (!promptHistory.has(sceneId)) promptHistory.set(sceneId, { img: [], vid: [] });
+        const arr = promptHistory.get(sceneId)[kind];
+        arr.push({ prompt, ts: Date.now() });
+        if (arr.length > 20) arr.shift();
+      }
+      function getPromptHistory(sceneId, kind) {
+        return promptHistory.get(sceneId)?.[kind] || [];
+      }
+      function renderPromptHistory(sceneId) {
+        const imgHist = getPromptHistory(sceneId, 'img');
+        const vidHist = getPromptHistory(sceneId, 'vid');
+        if (!imgHist.length && !vidHist.length) return '<div style="font-size:11px;color:var(--text-dim)">Sin historial aún</div>';
+        return `
+          <details style="margin-top:8px" open>
+            <summary style="cursor:pointer;font-weight:600;font-size:11px;color:var(--text-muted)">Historial de prompts (${imgHist.length} img / ${vidHist.length} vid)</summary>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;font-size:10px">
+              <div>
+                <strong>Imagen:</strong>
+                ${imgHist.slice().reverse().map((h, i) => `
+                  <div style="background:var(--bg-input);border:1px solid var(--border);border-radius:4px;padding:4px 6px;margin:2px 0;display:flex;gap:6px;align-items:center">
+                    <span class="mono" style="color:var(--cue-amber);font-size:9px">${imgHist.length - i}</span>
+                    <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(h.prompt)}">${escapeHtml(h.prompt).slice(0, 120)}</span>
+                    <button type="button" data-action="restore-prompt" data-scene="${sceneId}" data-kind="img" data-idx="${imgHist.length - 1 - i}" class="btn btn-ghost btn-icon btn-xs" title="Restaurar">${icon('rotate-ccw', 10)}</button>
+                  </div>
+                `).join('')}
+              </div>
+              <div>
+                <strong>Video:</strong>
+                ${vidHist.slice().reverse().map((h, i) => `
+                  <div style="background:var(--bg-input);border:1px solid var(--border);border-radius:4px;padding:4px 6px;margin:2px 0;display:flex;gap:6px;align-items:center">
+                    <span class="mono" style="color:var(--cue-green);font-size:9px">${vidHist.length - i}</span>
+                    <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(h.prompt)}">${escapeHtml(h.prompt).slice(0, 120)}</span>
+                    <button type="button" data-action="restore-prompt" data-scene="${sceneId}" data-kind="vid" data-idx="${vidHist.length - 1 - i}" class="btn btn-ghost btn-icon btn-xs" title="Restaurar">${icon('rotate-ccw', 10)}</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </details>
+        `;
+      }
       const NEXT_STEP_NAV = {
         inicio: 'Resumen', estilo: 'Estilo', historia: 'Historia', desglose: 'Guion',
         personajes: 'Elenco', escenas: 'Rodaje', animacion: 'Animación', titulo: 'Portada', publicacion: 'CapCut'
@@ -5437,6 +5481,9 @@
                   </div>
 
                   ${sc.showPrompt ? `<div class="subbox mono" style="font-size:11.5px;white-space:pre-line;color:var(--text-muted)">${escapeHtml(scenePrompt)}</div>` : ''}
+
+                  <!-- Historial de prompts -->
+                  <div style="margin-top:6px">${renderPromptHistory(sc.id)}</div>
 
                   <!-- Step 3: Progressive 8s Video -->
                   ${series.flowProgressiveMode ? `
@@ -6739,6 +6786,7 @@
               }
               const dataUrl = await flowGenerateImage(acc, `minidrama-${series.id}-stills`, prompt, '9:16', refPaths);
               pushUndoSnapshot();
+              pushPromptHistory(sc.id, 'img', prompt);
               sc.imageData = dataUrl;
               bumpStats('stills');
               saveState();
@@ -6757,6 +6805,21 @@
         } else if (action === 'copy-scene-img') {
           const sc = part.scenes[Number(el.dataset.sceneIdx)];
           if (sc) copyEntityImageOrFallback(sc, 'Rodaje Flow');
+        } else if (action === 'restore-prompt') {
+          const sceneId = el.dataset.scene;
+          const kind = el.dataset.kind;
+          const idx = Number(el.dataset.idx);
+          const sc = part.scenes.find(s => s.id === sceneId);
+          if (!sc) return;
+          const hist = getPromptHistory(sceneId, kind);
+          const entry = hist[hist.length - 1 - idx];
+          if (!entry) return;
+          pushUndoSnapshot();
+          if (kind === 'img') sc.imagePrompt = entry.prompt;
+          else sc.videoPrompt = entry.prompt;
+          saveState();
+          renderAll();
+          showToast(`Prompt ${kind === 'img' ? 'imagen' : 'video'} restaurado (v${hist.length - idx})`);
         } else if (action === 'gen-loc-bg') {
           const loc = series.locations.find(l => l.id === el.dataset.locId);
           if (!loc) return;

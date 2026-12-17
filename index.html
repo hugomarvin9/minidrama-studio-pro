@@ -25,6 +25,8 @@
       --border-strong: #333b4d;
       --accent: #3b82f6;
       --accent-hover: #2563eb;
+      --btn-primary-bg: #2563eb;
+      --btn-primary-hover: #1d4ed8;
       --accent-ink: #ffffff;
       --cue-amber: #e5a00d;
       --cue-green: #2ea043;
@@ -53,6 +55,8 @@
       --border-strong: #c5ccd9;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
+      --btn-primary-bg: #2563eb;
+      --btn-primary-hover: #1d4ed8;
       --accent-ink: #ffffff;
       --cue-amber: #b45309;
       --cue-green: #15803d;
@@ -81,6 +85,8 @@
       --border-strong: #42372f;
       --accent: #d97706;
       --accent-hover: #b45309;
+      --btn-primary-bg: #9a3412;
+      --btn-primary-hover: #7c2d12;
       --accent-ink: #ffffff;
       --cue-amber: #f59e0b;
       --cue-green: #30a46c;
@@ -109,6 +115,8 @@
       --border-strong: #2f4646;
       --accent: #0d9488;
       --accent-hover: #0f766e;
+      --btn-primary-bg: #115e59;
+      --btn-primary-hover: #134e4a;
       --accent-ink: #ffffff;
       --cue-amber: #eab308;
       --cue-green: #10b981;
@@ -123,6 +131,14 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; }
+    :focus { outline: 2px solid transparent; }
+    .skip-link {
+      position: absolute; left: 8px; top: -40px; z-index: 200;
+      background: var(--accent); color: var(--accent-ink);
+      padding: 6px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600;
+      transition: top 140ms var(--ease-spring);
+    }
+    .skip-link:focus { top: 8px; }
     html { line-height: 1.5; -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
@@ -257,14 +273,14 @@
       cursor: not-allowed;
     }
     .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
+      background: var(--btn-primary-bg);
+      border-color: var(--btn-primary-bg);
       color: var(--accent-ink);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 1px 3px rgba(0, 0, 0, 0.28);
     }
     .btn-primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
+      background: var(--btn-primary-hover);
+      border-color: var(--btn-primary-hover);
     }
     .btn-ghost {
       background: transparent;
@@ -352,11 +368,17 @@
       flex: 1;
       display: grid;
       grid-template-columns: 208px minmax(0, 1fr) 308px;
+      grid-template-rows: minmax(0, 1fr);
       min-height: 0;
       overflow: hidden;
     }
     .workbench.monitor-closed {
       grid-template-columns: 208px minmax(0, 1fr);
+    }
+    /* En escritorio el monitor oculto debe salir del grid, no caer a una segunda fila
+       (la regla dentro del @media solo cubría <= 1120px) */
+    .workbench.monitor-closed .monitor-pane {
+      display: none;
     }
 
     /* Left Production Rail */
@@ -432,6 +454,7 @@
       border-radius: 4px;
       background: var(--bg-panel);
       border: 1px solid var(--border);
+      white-space: nowrap;
     }
     .nav-meta.done {
       color: var(--cue-green);
@@ -631,6 +654,14 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 12.5px;
+    }
+    /* Columna # / TC con ancho propio para que el rol (desarrollo, detonante…) no se recorte */
+    .script-table th:nth-child(1), .script-table td:nth-child(1),
+    .script-table th:nth-child(2), .script-table td:nth-child(2) {
+      min-width: 114px;
+    }
+    .script-table td {
+      padding: 10px 10px;
     }
     .script-table th {
       text-align: left;
@@ -923,14 +954,7 @@
       border: 1px solid rgba(229, 160, 13, 0.3);
     }
     .flow-email-input {
-      width: 100%;
-      padding: 6px 8px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--bg-panel);
-      color: var(--text-main);
-      font-size: 12px;
-      margin-bottom: 8px;
+      display: none;
     }
     .flow-account-progress {
       height: 6px;
@@ -1010,6 +1034,11 @@
         box-shadow: var(--shadow-lg);
       }
       .workbench.monitor-closed .monitor-pane { display: none; }
+      /* El menú superior no debe desbordar a una segunda fila: botones icono-solo */
+      .topbar-group .btn > span { display: none; }
+      .topbar-group .btn { padding: 0 8px; }
+      .topbar-group .select-compact { max-width: 130px; }
+      .brand-title { display: none; }
     }
     @media (max-width: 780px) {
       body { height: auto; min-height: 100vh; overflow: auto; }
@@ -1026,6 +1055,12 @@
       .nav-item { width: auto; white-space: nowrap; margin-bottom: 0; }
       .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; }
       .stage-scroll { overflow: visible; padding: 14px; }
+      /* Barra de fases como píldoras desplazables; segmentados sin partirse */
+      #stepperBar { display: flex; flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
+      .nav-item { border-radius: 999px; }
+      .seg-control { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+      .seg-btn { white-space: nowrap; }
+      .panel-head { flex-wrap: nowrap; overflow-x: auto; }
     }
 
     /* Printable Shooting Script & Storyboard Sheet (Ctrl+P / Hoja PDF) */
@@ -1043,6 +1078,7 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#appMain">Saltar al contenido principal</a>
   <div class="craft-grain" aria-hidden="true"></div>
   <!-- Top Studio Bar -->
   <header class="topbar">
@@ -1130,7 +1166,7 @@
   <!-- 3-Pane Studio Workbench -->
   <div id="workbenchEl" class="workbench">
     <!-- Left Navigation Rail -->
-    <aside class="nav-rail" aria-label="Fases de producción">
+    <nav class="nav-rail" aria-label="Fases de producción">
       <div>
         <div class="rail-section-label">Producción</div>
         <div id="stepperBar"></div>
@@ -1142,9 +1178,9 @@
         <div><code class="mono">Alt+L</code> Copiar fondo</div>
         <div><code class="mono">Ctrl+Z</code> Deshacer cambio</div>
       </div>
-    </aside>
+      </nav>
 
-    <!-- Center Stage -->
+      <!-- Center Stage -->
     <div class="stage-wrap">
       <div id="partTopBar" class="part-bar"></div>
       <main class="stage-scroll">
@@ -1175,7 +1211,10 @@
     <aside id="monitorPane" class="monitor-pane" aria-label="Monitor de programa 9:16">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
         <span style="font-size:12px;font-weight:700;color:var(--text-main)">Monitor 9:16</span>
-        <span id="previewPartTag" class="mono" style="font-size:11px;color:var(--cue-amber)">P1 · E01</span>
+        <span style="display:flex;align-items:center;gap:6px">
+          <span id="previewPartTag" class="mono" style="font-size:11px;color:var(--cue-amber)">P1 · E01</span>
+          <button id="btnCloseMonitor" type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Ocultar monitor" title="Ocultar monitor">&times;</button>
+        </span>
       </div>
 
       <div id="monitorStage" class="monitor-stage">
@@ -1286,7 +1325,7 @@
         </div>
         <div>
           <label for="newSeriesPremise" class="field-label">Premisa y giro central</label>
-          <textarea id="newSeriesPremise" rows="3" placeholder="Resume en dos oraciones el conflicto emocional y la revelación..." class="textarea"></textarea>
+          <textarea id="newSeriesPremise" rows="3" placeholder="Resume en dos oraciones el conflicto emocional y la revelación…" class="textarea"></textarea>
         </div>
         <div class="grid-2">
           <div>
@@ -1507,6 +1546,43 @@
           ]
         }
       };
+
+      function createEmptySeries() {
+        return {
+          id: 'series-empty-' + Date.now(),
+          title: 'Proyecto vacío',
+          activePartIndex: 0,
+          activeStep: 'inicio',
+          batchIndex: 0,
+          flowProgressiveMode: true,
+          ideas: [],
+          completedSteps: {},
+          config: {
+            aspectRatio: '9:16',
+            clipDuration: 8,
+            maxWords: 18,
+            voiceLocale: 'Español Latinoamericano neutro',
+            noNarrator: true,
+            flowFooter: 'Sin música. Sin texto ni subtítulos.'
+          },
+          style: {
+            preset: 'cinematic',
+            lighting: STYLE_PRESETS.cinematic.lighting,
+            camera: STYLE_PRESETS.cinematic.camera,
+            palette: STYLE_PRESETS.cinematic.palette,
+            customRules: ''
+          },
+          locations: [],
+          story: { premise: '', moralQuestion: '', coverPrompt: '', coverImageData: null },
+          characters: [],
+          parts: [{
+            id: 'parte-1', number: 1, title: 'Parte 1', summary: '',
+            titleIdeas: [], coverBadge: 'PARTE 1', coverHeadline: 'PROYECTO VACÍO',
+            caption: '', hashtags: '', publishStatus: 'Borrador',
+            capcutChecklist: [], scenes: []
+          }]
+        };
+      }
 
       function createDefaultHerenciaSeries() {
         return {
@@ -1910,7 +1986,7 @@
       // UI & Runtime State
       let uiFilter = { search: '', role: 'all', charId: 'all' };
       let uiScriptMode = 'cards'; // 'cards' | 'table'
-      let uiMonitorOpen = true;
+      let uiMonitorOpen = window.innerWidth > 1120;
       let uiCoverSafe45 = true;
       const sessionVideoUrls = {};
       let previewState = { sceneIdx: 0, playing: false, timerId: null, safeZones: false, ttsEnabled: false };
@@ -2124,6 +2200,7 @@
 
       // ================= MD PARSER FOR MINIDRAMA =================
       function parseMinidramaMD(mdText) {
+        mdText = String(mdText).replace(/\r\n?/g, '\n');
         const lines = mdText.split('\n');
         const result = {
           title: '',
@@ -2664,7 +2741,9 @@
           ensureSeriesFields(series);
           saveState();
           renderAll();
-          showToast(`Parte ${parsed.parts[0].number} añadida a "${series.title}"`);
+          showToast(parsed.parts.length > 1
+            ? `Serie actualizada: ${parsed.parts.length} partes fusionadas en «${series.title}»`
+            : `Parte ${parsed.parts[0].number} añadida a «${series.title}»`);
         } else {
           // Create new series
           parsed.id = 'md-' + Date.now();
@@ -2680,7 +2759,7 @@
           previewState.sceneIdx = 0;
           saveState();
           renderAll();
-          showToast(`Serie "${parsed.title}" creada desde MD (${parsed.parts.length} parte(s))`);
+          showToast(`Serie «${parsed.title}» creada desde MD (${parsed.parts.length} parte(s))`);
         }
         return true;
       }
@@ -3200,10 +3279,10 @@
       // Export CapCut package for a part
       function exportCapCutPackage(series, part) {
         // Generate SRT subtitles
-        const srt = generateSRT(series, part);
+        const srt = buildSrtForPart(series, part);
 
         // Generate draft_content.json for CapCut
-        const draft = generateCapCutDraft(series, part);
+        const draft = buildCapCutDesktopDraft(series, part);
 
         // Create ZIP package
         const zipData = {
@@ -3241,136 +3320,6 @@
         showToast('Paquete CapCut exportado (JSON + SRT)');
       }
 
-      function generateSRT(series, part) {
-        const clipDur = series.config.clipDuration || 8;
-        let srt = '';
-        let index = 1;
-
-        part.scenes.forEach((scene, i) => {
-          const startSec = i * clipDur;
-          const endSec = (i + 1) * clipDur;
-
-          const formatTime = (sec) => {
-            const h = Math.floor(sec / 3600).toString().padStart(2, '0');
-            const m = Math.floor((sec % 3600) / 60).toString().padStart(2, '0');
-            const s = Math.floor(sec % 60).toString().padStart(2, '0');
-            const ms = '000';
-            return `${h}:${m}:${s},${ms}`;
-          };
-
-          const speaker = series.characters.find(c => c.id === scene.speakerId);
-          const dialogue = scene.dialogue || '';
-          const lines = dialogue.split(' | ').map(l => l.trim()).filter(Boolean);
-
-          lines.forEach((line, lineIdx) => {
-            srt += `${index++}\n`;
-            srt += `${formatTime(startSec + lineIdx * 2)} --> ${formatTime(Math.min(startSec + (lineIdx + 1) * 2, endSec))}\n`;
-            srt += `${speaker ? speaker.name + ': ' : ''}${line}\n\n`;
-          });
-        });
-
-        return srt;
-      }
-
-      function generateCapCutDraft(series, part) {
-        const clipDur = series.config.clipDuration || 8;
-        const tracks = [];
-        let trackId = 1;
-        let clipId = 1;
-
-        // Video track
-        part.scenes.forEach((scene, i) => {
-          tracks.push({
-            id: `track_${trackId++}`,
-            type: 'video',
-            clips: [{
-              id: `clip_${clipId++}`,
-              start: i * clipDur * 1000000, // microseconds
-              end: (i + 1) * clipDur * 1000000,
-              source: `scene_${scene.number}.mp4`,
-              transform: { x: 0, y: 0, scale: 1, rotation: 0 }
-            }]
-          });
-        });
-
-        // Audio track (dialogue)
-        const audioClips = [];
-        part.scenes.forEach((scene, i) => {
-          const speaker = series.characters.find(c => c.id === scene.speakerId);
-          if (speaker && scene.dialogue) {
-            audioClips.push({
-              id: `audio_${clipId++}`,
-              start: i * clipDur * 1000000,
-              end: (i + 1) * clipDur * 1000000,
-              source: `dialogue_${scene.number}.wav`,
-              volume: 1.0
-            });
-          }
-        });
-        if (audioClips.length > 0) {
-          tracks.push({
-            id: `track_${trackId++}`,
-            type: 'audio',
-            clips: audioClips
-          });
-        }
-
-        // Music track (cue sheet)
-        const musicClips = [];
-        part.scenes.forEach((scene, i) => {
-          if (scene.musicCue) {
-            musicClips.push({
-              id: `music_${clipId++}`,
-              start: i * clipDur * 1000000,
-              end: (i + 1) * clipDur * 1000000,
-              source: `${scene.musicCue.replace(/[^a-z0-9]/gi, '_')}.mp3`,
-              volume: scene.role === 'hook' || scene.role === 'clímax' ? 0.6 : 0.3
-            });
-          }
-        });
-        if (musicClips.length > 0) {
-          tracks.push({
-            id: `track_${trackId++}`,
-            type: 'audio',
-            clips: musicClips
-          });
-        }
-
-        return {
-          version: '1.0',
-          project: {
-            name: `${series.title}_parte${part.number}`,
-            width: 1080,
-            height: 1920,
-            fps: 30,
-            duration: part.scenes.length * clipDur * 1000000
-          },
-          tracks: tracks,
-          materials: {
-            videos: part.scenes.map((s, i) => ({
-              id: `scene_${s.number}.mp4`,
-              name: `Escena ${s.number}`,
-              path: `scene_${s.number}.mp4`,
-              duration: clipDur * 1000000,
-              width: 1080,
-              height: 1920
-            })),
-            audios: part.scenes.map((s, i) => ({
-              id: `dialogue_${s.number}.wav`,
-              name: `Diálogo Escena ${s.number}`,
-              path: `dialogue_${s.number}.wav`,
-              duration: clipDur * 1000000
-            })),
-            musics: [...new Set(part.scenes.map(s => s.musicCue).filter(Boolean))].map((m, i) => ({
-              id: `${m.replace(/[^a-z0-9]/gi, '_')}.mp3`,
-              name: m,
-              path: `${m.replace(/[^a-z0-9]/gi, '_')}.mp3`
-            }))
-          }
-        };
-      }
-
-      // UI for Flow accounts management
       function renderFlowAccountsUI() {
         const container = document.getElementById('flowAccountsContainer');
         if (!container) return;
@@ -3389,11 +3338,11 @@
             <div class="flow-account-details">
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
                 <input type="email" placeholder="Email de la cuenta Google" value="${acc.email}"
-                  onchange="updateFlowAccountEmail('${acc.id}', this.value)" class="flow-email-input" style="flex:2;min-width:170px" />
+                  onchange="updateFlowAccountEmail('${acc.id}', this.value)" class="input" style="flex:2;min-width:170px;margin-bottom:8px" />
                 <input type="number" min="1024" max="65535" placeholder="Puerto" value="${acc.port || FLOW_DEFAULT_PORT}"
-                  onchange="setAccountPort('${acc.id}', this.value)" class="flow-email-input" style="width:86px" title="Puerto de la instancia flow-mcp de esta cuenta" />
+                  onchange="setAccountPort('${acc.id}', this.value)" class="input" style="width:86px;margin-bottom:8px" title="Puerto de la instancia flow-mcp de esta cuenta" />
                 <input type="password" placeholder="Token (se auto-detecta)" value="${acc.token}"
-                  onchange="setAccountToken('${acc.id}', this.value)" class="flow-email-input" style="flex:2;min-width:150px" />
+                  onchange="setAccountToken('${acc.id}', this.value)" class="input" style="flex:2;min-width:150px;margin-bottom:8px" />
                 <button type="button" data-action="detect-token" data-account-id="${acc.id}" class="btn btn-sm" style="height:30px">${icon('wifi', 12)} Detectar</button>
               </div>
               <div class="flow-account-progress">
@@ -3528,7 +3477,7 @@
               <br><strong>Proxy CORS:</strong> corre <code>node flow-proxy.mjs</code> (puerto 8790) — flow-mcp no envía cabeceras CORS.
             </div>
             <div id="flowAccountsContainer"></div>
-            <div style="margin-top:16px;padding:12px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px">
+            <div style="margin-top:16px;padding:12px;background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;position:sticky;bottom:0;z-index:2">
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <button type="button" class="btn btn-primary" id="addFlowAccountBtn">${icon('plus', 13)} Añadir cuenta diaria</button>
                 <button type="button" class="btn btn-ghost" id="testFlowConnectionBtn">${icon('wifi', 13)} Probar conexión activa</button>
@@ -4243,13 +4192,14 @@
             ctx.lineWidth = 5;
             ctx.setLineDash([20, 14]);
             ctx.strokeRect(24, 285, W - 48, 1350);
+            // La etiqueta va ARRIBA del marco punteado para no encimarse con la pastilla PARTE 1
             ctx.fillStyle = 'rgba(12, 16, 26, 0.85)';
-            ctx.fillRect(44, 298, 450, 48);
+            ctx.fillRect(44, 227, 450, 48);
             ctx.fillStyle = '#60a5fa';
             ctx.font = '700 26px Inter, system-ui, sans-serif';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
-            ctx.fillText('Encuadre seguro 4:5 de perfil', 60, 322);
+            ctx.fillText('Encuadre seguro 4:5 de perfil', 60, 251);
             ctx.restore();
           }
 
@@ -4328,6 +4278,36 @@
         setHtml('btnPrevSlide', icon('prev', 13));
         setHtml('btnNextSlide', icon('next', 13));
         setHtml('btnTogglePlay', `${icon('play', 12)}<span>Reproducir</span>`);
+      }
+
+      // El HTML estático del <body> trae placeholders ${icon(...)} sin renderizar en los menús
+      // desplegables. Se sustituyen por SVG reales al arrancar (idempotente: tras hidratar ya
+      // no queda el literal en ningún nodo de texto).
+      function hydrateMenuIcons() {
+        const g = /\$\{icon\('([a-z_0-9]+)',\s*(\d+)\)\}/g;
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) if (g.test(walker.currentNode.nodeValue)) nodes.push(walker.currentNode);
+        let count = 0;
+        for (const n of nodes) {
+          const txt = n.nodeValue;
+          const frag = document.createDocumentFragment();
+          let last = 0, m;
+          g.lastIndex = 0;
+          while ((m = g.exec(txt))) {
+            frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
+            const span = document.createElement('span');
+            span.style.display = 'inline-flex';
+            span.style.alignItems = 'center';
+            span.innerHTML = icon(m[1], m[2]);
+            frag.appendChild(span);
+            last = m.index + m[0].length;
+            count++;
+          }
+          frag.appendChild(document.createTextNode(txt.slice(last)));
+          n.parentNode.replaceChild(frag, n);
+        }
+        return count;
       }
 
       // ================= RENDER CHROME, RAIL, TIMELINE & PRINT =================
@@ -4534,6 +4514,27 @@
         renderHeaderAndRail();
         renderMain();
         renderPreviewFrame();
+        a11ySweep(document.getElementById('appMain'));
+      }
+
+      // Vincula labels con sus controles, etiqueta botones icono-solo y campos sin label visible.
+      function a11ySweep(scope) {
+        const root = scope || document;
+        let n = 0;
+        for (const lab of root.querySelectorAll('label.field-label')) {
+          const parent = lab.parentElement;
+          if (!parent) continue;
+          const ctl = parent.querySelector('input, select, textarea');
+          if (!ctl) continue;
+          if (!ctl.id) ctl.id = 'fld-' + (++n);
+          lab.setAttribute('for', ctl.id);
+        }
+        for (const b of root.querySelectorAll('button')) {
+          if (!b.getAttribute('aria-label') && b.getAttribute('title')) b.setAttribute('aria-label', b.getAttribute('title'));
+        }
+        for (const c of root.querySelectorAll('input, select, textarea')) {
+          if (!c.getAttribute('aria-label') && !c.id && c.getAttribute('placeholder')) c.setAttribute('aria-label', c.getAttribute('placeholder'));
+        }
       }
 
       // ================= VIEWS =================
@@ -4629,9 +4630,9 @@
                   <label class="field-label">Palabras máx. por clip</label>
                   <input type="number" min="8" max="40" data-bind="config.maxWords" value="${series.config.maxWords}" class="input" />
                 </div>
-                <div>
-                  <label class="field-label">Acento de voz</label>
-                  <input type="text" data-bind="config.voiceLocale" value="${escapeHtml(series.config.voiceLocale)}" class="input" />
+                <div style="grid-column:1/-1">
+                  <label class="field-label" for="cfgVoiceLocale">Acento de voz</label>
+                  <input id="cfgVoiceLocale" type="text" data-bind="config.voiceLocale" value="${escapeHtml(series.config.voiceLocale)}" class="input" />
                 </div>
               </div>
               <div>
@@ -5598,7 +5599,27 @@
       function renderPreviewFrame() {
         const series = getActiveSeries();
         const part = getActivePart(series);
-        if (!part || !part.scenes.length) return;
+        if (!part || !part.scenes.length) {
+          const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+          set('previewTimer', '00:00 / 00:00');
+          set('previewPartTag', part ? `P${part.number} · —` : '—');
+          set('previewSpeaker', '');
+          set('previewDialogue', 'Sin escenas en esta parte');
+          set('previewSfx', '');
+          set('previewSceneTitle', 'Proyecto vacío');
+          set('previewAction', 'Importa un MD o crea escenas para empezar.');
+          const bars = document.getElementById('previewBars');
+          if (bars) bars.innerHTML = '';
+          for (const id of ['btnPrevSlide', 'btnTogglePlay', 'btnNextSlide']) {
+            const b = document.getElementById(id);
+            if (b) b.disabled = true;
+          }
+          return;
+        }
+        for (const id of ['btnPrevSlide', 'btnTogglePlay', 'btnNextSlide']) {
+          const b = document.getElementById(id);
+          if (b) b.disabled = false;
+        }
         const idx = Math.max(0, Math.min(previewState.sceneIdx, part.scenes.length - 1));
         previewState.sceneIdx = idx;
         const sc = part.scenes[idx];
@@ -5931,6 +5952,11 @@
         const wb = document.getElementById('workbenchEl');
         if (wb) wb.classList.toggle('monitor-closed', !uiMonitorOpen);
       });
+      document.getElementById('btnCloseMonitor').addEventListener('click', function () {
+        uiMonitorOpen = false;
+        const wb = document.getElementById('workbenchEl');
+        if (wb) wb.classList.add('monitor-closed');
+      });
 
       document.getElementById('seriesSelect').addEventListener('change', function (e) {
         state.activeSeriesId = e.target.value;
@@ -5956,16 +5982,16 @@
       document.querySelector('[data-action="delete-series"]').addEventListener('click', function () {
         const current = getActiveSeries();
         if (state.series.length <= 1) {
-          if (!window.confirm(`¿Restablecer "${current.title}" al proyecto de ejemplo inicial?`)) return;
+          if (!window.confirm(`¿Eliminar "${current.title}"? Se creará un proyecto vacío (0 escenas, 0 personajes, 0 locaciones).`)) return;
           pushUndoSnapshot();
           revokeSeriesVideoUrls(current);
-          const fresh = createDefaultHerenciaSeries();
+          const fresh = createEmptySeries();
           state.series = [fresh];
           state.activeSeriesId = fresh.id;
           previewState.sceneIdx = 0;
           saveState();
           renderAll();
-          showToast('Proyecto restablecido');
+          showToast('Proyecto vacío creado');
           return;
         }
         if (!window.confirm(`¿Eliminar la serie "${current.title}"?`)) return;
@@ -6452,6 +6478,9 @@
           const sc = part.scenes[Number(el.dataset.sceneIdx)];
           if (!sc) return;
           pushUndoSnapshot();
+          // Series manuales sin prompts propios: materialízalos antes de suavizar
+          if (!sc.imagePrompt) sc.imagePrompt = buildSceneImagePrompt(sc, series, part);
+          if (!sc.videoPrompt) sc.videoPrompt = buildFlowVideoPromptWithRefs(sc, series, part);
           sanitizeSceneForFlow(sc);
           saveState();
           renderAll();
@@ -7161,6 +7190,12 @@
 
       initCraftGrain();
       hydrateToolbarIcons();
+      hydrateMenuIcons();
+      // En tablet/móvil el monitor inicia cerrado para no tapar el contenido
+      if (window.innerWidth <= 1120) {
+        const wb = document.getElementById('workbenchEl');
+        if (wb) wb.classList.add('monitor-closed');
+      }
       renderAll();
       hydrateFromIndexedDb();
 
@@ -7168,10 +7203,6 @@
       window.parseMinidramaMD = parseMinidramaMD;
       console.log('Minidrama Parser exported globally:', { parseMinidramaMD: typeof parseMinidramaMD });
     })();
-
-    // Force global export (guaranteed to run after IIFE)
-    window.parseMinidramaMD = parseMinidramaMD;
-    console.log('Minidrama Parser force-exported:', typeof window.parseMinidramaMD);
   </script>
 </body>
 </html>

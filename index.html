@@ -2718,7 +2718,16 @@
       // Credit system: Main account 1000 credits, Daily accounts 50 credits/day, 8s video = 10 credits
       // Content filter: retry with safe synonyms for "nieto/hijo/hermano"
       // Nano Banana 3 (Imagen 3) for character reference images
-      const FLOW_API_BASE = 'http://127.0.0.1:8787';
+      // flow-mcp no envía cabeceras CORS: esta página le habla a través de un proxy local
+      // (flow-proxy.mjs, incluido en el repo) que reenvía a http://127.0.0.1:<puerto> y añade CORS.
+      // Una instancia de flow-mcp por cuenta Google:
+      //   FLOW_MCP_HOME=~/.flow-mcp-acc2 FLOW_MCP_PORT=8788 node dist/index.js
+      const FLOW_PROXY_BASE = 'http://127.0.0.1:8790';
+      const FLOW_DEFAULT_PORT = 8787;
+      function accountBaseUrl(acc) {
+        const port = (acc && acc.port) || FLOW_DEFAULT_PORT;
+        return `${FLOW_PROXY_BASE}/proxy/${port}`;
+      }
       const FLOW_CREDITS_PER_VIDEO = 10;
       const FLOW_DAILY_CREDITS = 50;
       const FLOW_MAIN_CREDITS = 1000;
@@ -2763,6 +2772,7 @@
           videosGenerated: 0, 
           active: true,
           token: '',
+          port: 8787,
           lastReset: Date.now()
         },
         { 
@@ -2774,6 +2784,7 @@
           videosGenerated: 0, 
           active: false,
           token: '',
+          port: 8788,
           lastReset: Date.now()
         },
         { 
@@ -2785,6 +2796,7 @@
           videosGenerated: 0, 
           active: false,
           token: '',
+          port: 8789,
           lastReset: Date.now()
         }
       ];
@@ -2817,6 +2829,15 @@
         const acc = flowAccounts.find(a => a.id === accountId);
         if (acc) {
           acc.token = token;
+          saveState();
+        }
+      }
+
+      function setAccountPort(accountId, port) {
+        const acc = flowAccounts.find(a => a.id === accountId);
+        if (acc) {
+          acc.port = parseInt(port, 10) || FLOW_DEFAULT_PORT;
+          acc.token = ''; // el token pertenece a la instancia anterior
           saveState();
         }
       }
@@ -2860,71 +2881,36 @@
         }
       }
 
-      // Nano Banana 3 (Imagen 3) - Character reference image generation
-      const NANO_BANANA_API_BASE = 'http://127.0.0.1:8787'; // Same flow-mcp endpoint
-      const NANO_BANANA_MODEL = 'imagen-3';
-
+      // Personaje reutilizable en Flow (GRATIS): Nano Banana dibuja el retrato desde `describe`,
+      // o Flow fija la apariencia desde una imagen subida. Las escenas lo referencian
+      // como 'asset:<nombre>' en reference_images. Endpoint real: /api/character.
       async function nanoBananaGenerateCharacterImage(character, series, options = {}) {
         const account = getActiveFlowAccount();
-        if (!account) throw new Error('No hay cuentas con créditos disponibles para Imagen 3');
-
-        const token = getAccountToken(account.id);
-        if (!token) throw new Error(`Cuenta ${account.id} sin token configurado`);
+        if (!account) throw new Error('No hay cuentas Flow configuradas');
+        await ensureAccountToken(account);
 
         const preset = STYLE_PRESETS[series.style.preset] || STYLE_PRESETS.cinematic;
-        const prompt = [
-          `Character reference sheet, full body, neutral pose, pure white background, no shadows, no props.`,
-          `Character: ${character.name} (${character.age} años) — ${character.role}.`,
+        const describe = [
+          'Character reference for a vertical 9:16 minidrama.',
+          `${character.name}${character.age ? ` (${character.age} años)` : ''} — ${character.role}.`,
           `Physical description: ${character.visual}`,
-          `Style: ${preset.name}. ${series.style.lighting}`,
-          `Strict consistency: same face, hair, clothing for Google Flow video reference. No text, no watermarks.`,
-          `Aspect ratio: 9:16, high quality, 4K equivalent.`
-        ].join('\n');
+          `Style: ${preset.name}.`,
+          'Consistency lock: same face, hair, build and clothing in every scene.'
+        ].filter(Boolean).join(' ');
 
-        const payload = {
-          prompt: prompt,
-          model: NANO_BANANA_MODEL,
-          aspect_ratio: '9:16',
-          samples: 1,
-          safety_filter_level: 'block_some',
-          ...options.extra
-        };
-
-        try {
-          const res = await fetch(`${NANO_BANANA_API_BASE}/api/generate-image`, {
-            method: 'POST',
-            headers: { 
-              'Content-Type': 'application/json',
-              'x-flow-token': token
-            },
-            body: JSON.stringify(payload)
-          });
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({ message: 'Error generando imagen' }));
-            throw new Error(err.message || `Nano Banana error: ${res.status}`);
-          }
-          const result = await res.json();
-          // Expecting { images: [{ data: 'base64' or 'url' }] }
-          const imageData = result.images?.[0]?.data || result.images?.[0]?.url;
-          if (!imageData) throw new Error('No image data returned');
-          return { imageData, accountUsed: account.id };
-        } catch (err) {
-          if (err.message.includes('filter') || err.message.includes('safety') || err.message.includes('policy')) {
-            showToast('Filtro de contenido en Imagen 3. Reintentando con prompt suave...', 'warn');
-            const safePrompt = sanitizeFlowPrompt(prompt.replace(/\b(familiar|familia)\b/gi, 'persona cercana'));
-            const retryPayload = { ...payload, prompt: safePrompt };
-            const res = await fetch(`${NANO_BANANA_API_BASE}/api/generate-image`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-flow-token': token },
-              body: JSON.stringify(retryPayload)
-            });
-            if (!res.ok) throw err;
-            const result = await res.json();
-            const imageData = result.images?.[0]?.data || result.images?.[0]?.url;
-            return { imageData, accountUsed: account.id, retried: true };
-          }
-          throw err;
+        const payload = { name: character.name, describe };
+        if (character.imageData) {
+          // Ya tienes imagen de referencia: súbela y fija el personaje de Flow en ella
+          payload.image = await flowUpload(account, character.imageData, `char-${character.id}.png`);
         }
+
+        const result = await flowApiCall('character', payload, account.id);
+        const charName = (result && (result.name || (result.character && result.character.name))) || character.name;
+        character.flowCharacterName = charName;
+        character.flowCharacterAccount = account.id;
+        saveState();
+        renderAll();
+        return { characterName: charName, accountUsed: account.id, imageData: (result && result.image) || character.imageData || null };
       }
 
       // Build Flow video prompt WITH character reference images injected
@@ -2964,13 +2950,53 @@
         return sanitizeFlowPrompt(prompt);
       }
 
-      // Flow API client - uses per-account tokens
+      // Auto-detección de token: el panel de flow-mcp lo incrusta en su HTML (const TOKEN = "...").
+      // Un GET / por instancia basta; el token se guarda en la cuenta.
+      async function flowAutoDetectToken(acc) {
+        const base = accountBaseUrl(acc);
+        let html;
+        try {
+          const res = await fetch(`${base}/`, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          html = await res.text();
+        } catch (err) {
+          throw new Error(`No hay instancia flow-mcp en el puerto ${acc.port}. Levántala (node dist/index.js) y corre el proxy (node flow-proxy.mjs). ${err.message}`);
+        }
+        const m = html.match(/const\s+TOKEN\s*=\s*"([^"]+)"/);
+        if (!m) throw new Error(`Token no encontrado en el panel del puerto ${acc.port}`);
+        acc.token = m[1];
+        saveState();
+        return m[1];
+      }
+
+      async function ensureAccountToken(acc) {
+        if (acc.token) return acc.token;
+        return flowAutoDetectToken(acc);
+      }
+
+      // Sube un dataURL como bytes crudos a /api/upload (límite 1MB en /api/*: nada de base64 ahí).
+      async function flowUpload(acc, dataUrl, name) {
+        const token = await ensureAccountToken(acc);
+        const b64 = (dataUrl.split(',')[1]) || '';
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const res = await fetch(`${accountBaseUrl(acc)}/api/upload?name=${encodeURIComponent(name)}`, {
+          method: 'POST',
+          headers: { 'x-flow-token': token, 'Content-Type': 'application/octet-stream' },
+          body: bytes
+        });
+        if (!res.ok) throw new Error(`Upload falló: HTTP ${res.status}`);
+        const out = await res.json();
+        return out.path;
+      }
+
+      // Flow API client - token por cuenta, vía proxy local CORS
       async function flowApiCall(endpoint, payload = {}, accountId = null) {
-        const accId = accountId || getActiveFlowAccount()?.id;
-        const token = getAccountToken(accId);
-        if (!token) throw new Error(`Cuenta ${accId} sin token configurado`);
-        
-        const res = await fetch(`${FLOW_API_BASE}/api/${endpoint}`, {
+        const acc = (accountId && flowAccounts.find(a => a.id === accountId)) || getActiveFlowAccount();
+        if (!acc) throw new Error('No hay cuentas Flow configuradas');
+        const token = await ensureAccountToken(acc);
+        const res = await fetch(`${accountBaseUrl(acc)}/api/${endpoint}`, {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',
@@ -2996,18 +3022,23 @@
         // Sanitize prompt for content filter
         const sanitizedPrompt = sanitizeFlowPrompt(prompt);
 
+        // sceneSchema real de flow-mcp: model omitido => modelo actual de Flow (Omni 1.2 Flash).
         const scene = {
           prompt: sanitizedPrompt,
           type: 'video',
           aspect_ratio: options.aspectRatio || '9:16',
-          model: options.model || 'Veo 2',
           duration: options.duration || 8,
-          resolution: options.resolution || '360p',
-          variants: 1,
           max_credits: FLOW_CREDITS_PER_VIDEO,
           download_quality: 'original',
+          retries: 1,
           ...options.extra
         };
+        if (options.model) scene.model = options.model;
+        // Referencias de personaje: asset:<nombre> creados con /api/character (máx 3)
+        const refs = (options.referenceImages || []).slice(0, 3);
+        if (refs.length && !options.firstFrame) scene.reference_images = refs;
+        // Still de la escena como primer cuadro (COMPOSER: referencias O cuadro, nunca ambos)
+        if (options.firstFrame) scene.first_frame = options.firstFrame;
 
         try {
           const result = await flowApiCall('generate', { project, scenes: [scene] }, account.id);
@@ -3033,15 +3064,17 @@
       }
 
       async function flowWaitForJob(jobId, timeout = 300000, accountId = null) {
-        const start = Date.now();
-        while (Date.now() - start < timeout) {
-          const status = await flowApiCall('status', { detailed: true }, accountId);
-          const job = status.jobs.find(j => j.id === jobId);
-          if (job) {
-            if (job.status === 'done') return job;
-            if (job.status === 'failed') throw new Error(job.error || 'Job failed');
+        const deadline = Date.now() + timeout;
+        while (Date.now() < deadline) {
+          const left = Math.max(5, Math.round((deadline - Date.now()) / 1000));
+          const out = await flowApiCall('wait', { job_ids: [jobId], timeout_seconds: Math.min(left, 60) }, accountId).catch(() => null);
+          if (out && out.finished) {
+            const jobs = out.jobs || out.tasks || [];
+            const job = jobs.find(j => j.id === jobId) || jobs[0];
+            if (job && job.status === 'failed') throw new Error(job.error || 'Job failed');
+            return job || { id: jobId, status: 'done' };
           }
-          await new Promise(r => setTimeout(r, 3000));
+          await new Promise(r => setTimeout(r, 2000));
         }
         throw new Error('Timeout waiting for Flow job');
       }
@@ -3067,23 +3100,48 @@
             const prompt = buildFlowVideoPromptWithRefs(scene, series, part);
             const projectName = `minidrama-${series.id}-parte${part.number}`;
 
-            // Generate video
+            // Personajes como referencias de Flow (asset:<nombre>): créalos gratis si no existen
+            const refs = [];
+            for (const cid of (scene.characterIds || [])) {
+              const ch = series.characters.find(c => c.id === cid);
+              if (!ch) continue;
+              if (!ch.flowCharacterName) {
+                try { await nanoBananaGenerateCharacterImage(ch, series); } catch (e) { /* sigue sin referencia */ }
+              }
+              if (ch.flowCharacterName && refs.length < 3) refs.push(`asset:${ch.flowCharacterName}`);
+            }
+
+            // Still de la escena como primer cuadro (se sube una sola vez)
+            let firstFrame = null;
+            if (scene.imageData) {
+              if (!scene.flowFirstFramePath) {
+                const acc = flowAccounts.find(a => a.id === getActiveFlowAccount()?.id) || flowAccounts[0];
+                scene.flowFirstFramePath = await flowUpload(acc, scene.imageData, `still-${series.id}-p${part.number}-s${scene.number}.png`);
+              }
+              firstFrame = scene.flowFirstFramePath;
+            }
+
             const genResult = await flowGenerateVideo(projectName, prompt, {
               aspectRatio: series.config.aspectRatio,
               duration: series.config.clipDuration,
-              resolution: '360p',
-              extra: {
-                technique: scene.role === 'hook' ? 'cinematic_establishing' :
-                          scene.role === 'clímax' ? 'dramatic_closeup' : 'dialogue_medium'
-              }
+              referenceImages: refs,
+              firstFrame
             });
 
-            // Wait for completion
+            // Wait for completion and fetch the downloaded file
             if (genResult.job_id) {
               const job = await flowWaitForJob(genResult.job_id, 300000, genResult.accountUsed);
               scene.flowDone = true;
               scene.flowJobId = genResult.job_id;
-              scene.flowVideoPath = job.files?.[0];
+              scene.flowVideoPath = (job && job.files && job.files[0]) || null;
+              if (!scene.flowVideoPath) {
+                try {
+                  const assets = await flowListAssets(projectName, genResult.accountUsed);
+                  const list = assets.assets || assets.jobs || [];
+                  const vids = list.filter(a => /\.(mp4|mov)$/i.test(a.path || a.name || ''));
+                  scene.flowVideoPath = vids.length ? (vids[vids.length - 1].path || vids[vids.length - 1].name) : null;
+                } catch (e) { /* assets opcionales */ }
+              }
             }
 
             results.push({ scene: scene.number, success: true, jobId: genResult.job_id });
@@ -3298,9 +3356,12 @@
             <div class="flow-account-details">
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
                 <input type="email" placeholder="Email de la cuenta Google" value="${acc.email}"
-                  onchange="updateFlowAccountEmail('${acc.id}', this.value)" class="flow-email-input" style="flex:1;min-width:200px" />
-                <input type="password" placeholder="Token flow-mcp (x-flow-token)" value="${acc.token}"
-                  onchange="setAccountToken('${acc.id}', this.value)" class="flow-email-input" style="flex:1;min-width:200px" />
+                  onchange="updateFlowAccountEmail('${acc.id}', this.value)" class="flow-email-input" style="flex:2;min-width:170px" />
+                <input type="number" min="1024" max="65535" placeholder="Puerto" value="${acc.port || FLOW_DEFAULT_PORT}"
+                  onchange="setAccountPort('${acc.id}', this.value)" class="flow-email-input" style="width:86px" title="Puerto de la instancia flow-mcp de esta cuenta" />
+                <input type="password" placeholder="Token (se auto-detecta)" value="${acc.token}"
+                  onchange="setAccountToken('${acc.id}', this.value)" class="flow-email-input" style="flex:2;min-width:150px" />
+                <button type="button" data-action="detect-token" data-account-id="${acc.id}" class="btn btn-sm" style="height:30px">${icon('wifi', 12)} Detectar</button>
               </div>
               <div class="flow-account-progress">
                 <div class="flow-progress-bar" style="width: ${(acc.credits / acc.maxCredits) * 100}%"></div>
@@ -3344,6 +3405,7 @@
           videosGenerated: 0,
           active: flowAccounts.length === 0,
           token: '',
+          port: FLOW_DEFAULT_PORT + flowAccounts.length,
           lastReset: Date.now()
         });
         saveState();
@@ -3400,6 +3462,11 @@
       globalThis.updateFlowAccountEmail = updateFlowAccountEmail;
       globalThis.setAccountToken = setAccountToken;
       globalThis.getAccountToken = getAccountToken;
+      globalThis.setAccountPort = setAccountPort;
+      globalThis.flowAutoDetectToken = flowAutoDetectToken;
+      globalThis.ensureAccountToken = ensureAccountToken;
+      globalThis.flowUpload = flowUpload;
+      globalThis.accountBaseUrl = accountBaseUrl;
       globalThis.setActiveAccount = setActiveAccount;
       globalThis.renderFlowAccountsUI = renderFlowAccountsUI;
       globalThis.sanitizeFlowPrompt = sanitizeFlowPrompt;
@@ -3421,7 +3488,10 @@
               🔄 <strong>Cuentas Diarias</strong> = 50 créditos/día (5 videos/día), se reinician a medianoche.
               Video 8s = 10 créditos. La rotación es automática cuando una cuenta se queda sin créditos.
               <br><strong>Filtro de contenido:</strong> Palabras como "nieto", "hijo", "hermano" activan el filtro. Se reintentan automáticamente con sinónimos seguros.
-              <br><strong>Tokens:</strong> Cada cuenta necesita su token <code>x-flow-token</code> de <code>~/.flow-mcp/token</code> o Flow Studio (http://127.0.0.1:8787).
+              <br><strong>Instancias:</strong> una instancia de flow-mcp por cuenta Google. Levanta la segunda con
+              <code>FLOW_MCP_HOME=~/.flow-mcp-acc2 FLOW_MCP_PORT=8788 node dist/index.js</code> y haz <code>npm run login</code> en ella.
+              El <strong>token se auto-detecta</strong> del panel de cada puerto (botón "Detectar"); también funciona pegándolo a mano.
+              <br><strong>Proxy CORS:</strong> corre <code>node flow-proxy.mjs</code> (puerto 8790) — flow-mcp no envía cabeceras CORS.
             </div>
             <div id="flowAccountsContainer"></div>
             <div style="margin-top:16px;padding:12px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px">
@@ -3489,6 +3559,16 @@
           const accountId = btn.dataset.accountId;
           if (action === 'set-active-account') {
             setActiveAccount(accountId);
+          } else if (action === 'detect-token') {
+            const acc = flowAccounts.find(a => a.id === accountId);
+            if (acc) {
+              btn.disabled = true;
+              flowAutoDetectToken(acc).then(t => {
+                showToast(`Token detectado en el puerto ${acc.port}`);
+                renderFlowAccountsUI();
+              }).catch(err => showToast(err.message, 'error'))
+                .finally(() => { btn.disabled = false; });
+            }
           } else if (action === 'remove-flow-account') {
             if (confirm('¿Eliminar esta cuenta diaria?')) {
               removeFlowAccount(accountId);
@@ -6513,10 +6593,10 @@
             try {
               const result = await nanoBananaGenerateCharacterImage(char, series);
               pushUndoSnapshot();
-              char.imageData = result.imageData;
+              if (result.imageData) char.imageData = result.imageData;
               saveState();
               renderAll();
-              showToast(`Retrato de ${char.name} generado con Nano Banana 3 (cuenta: ${result.accountUsed})${result.retried ? ' [reintentado]' : ''}`);
+              showToast(`Personaje ${char.name} creado en Flow como «${result.characterName}» (gratis). Las escenas lo referenciarán como asset:`);
             } catch (err) {
               showToast(`Error generando imagen: ${err.message}`, 'error');
             } finally {

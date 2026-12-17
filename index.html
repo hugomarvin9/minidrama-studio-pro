@@ -510,7 +510,7 @@
       background: radial-gradient(880px 260px at 50% 0%, var(--stage-glow), transparent 72%);
     }
     .stage-inner {
-      max-width: 1020px;
+      max-width: 1560px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -616,6 +616,7 @@
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
     .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .grid-sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
 
     .field-label {
       display: block;
@@ -1050,7 +1051,7 @@
       }
       .rail-section-label, .rail-footer { display: none; }
       .nav-item { width: auto; white-space: nowrap; margin-bottom: 0; }
-      .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; }
+      .grid-2, .grid-3, .grid-4, .grid-5, .grid-sets { grid-template-columns: 1fr; }
       .stage-scroll { overflow: visible; padding: 14px; }
       /* Barra de fases como píldoras desplazables; segmentados sin partirse */
       #stepperBar { display: flex; flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
@@ -4884,7 +4885,7 @@
               </div>
               <button type="button" data-action="add-location" class="btn btn-sm">${icon('plus', 12)}<span>Añadir set</span></button>
             </div>
-            <div class="grid-2">
+            <div class="grid-sets">
               ${series.locations.map((loc, lIdx) => `
                 <div class="subbox dropzone" data-drop-loc="${escapeHtml(loc.id)}" style="display:flex;flex-direction:column;gap:8px">
                   <div style="display:flex;gap:10px;align-items:flex-start">

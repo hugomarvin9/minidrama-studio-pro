@@ -5344,9 +5344,10 @@
                 <h1 class="page-title">Biblia de elenco (${uploadedCount}/${series.characters.length} retratos)</h1>
                 <p class="page-desc">Genera cada personaje con <strong>Nano Banana 3 (Imagen 3)</strong> para consistencia en Flow, o sube/pega tu propio retrato (Ctrl+V o arrastrando varios archivos).</p>
               </div>
-              <div style="display:flex;gap:8px">
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <button type="button" data-action="add-character" class="btn">${icon('plus', 13)}<span>Añadir personaje</span></button>
-                <button type="button" data-action="complete-and-next" data-current="personajes" data-next="escenas" class="btn btn-primary">Siguiente: Rodaje Flow</button>
+                <button type="button" data-action="nano-banana-all-char" class="btn btn-primary" ${series.characters.length === 0 ? 'disabled' : ''}>${icon('shield', 13)}<span>Generar todo el elenco</span></button>
+                <button type="button" data-action="complete-and-next" data-current="personajes" data-next="escenas" class="btn btn-ghost">Siguiente: Rodaje Flow</button>
               </div>
             </div>
 
@@ -7192,6 +7193,33 @@
               btn.disabled = false;
               btn.innerHTML = originalHtml;
             }
+          })();
+        } else if (action === 'nano-banana-all-char') {
+          const chars = series.characters.filter(c => c && c.name);
+          if (!chars.length) { showToast('No hay personajes en el elenco', 'warn'); return; }
+          const btn = el;
+          const originalHtml = btn.innerHTML;
+          btn.disabled = true;
+          btn.innerHTML = `${icon('play', 12)} Generando ${chars.length}…`;
+          let done = 0, errors = 0;
+          (async () => {
+            for (const char of chars) {
+              try {
+                const result = await nanoBananaGenerateCharacterImage(char, series);
+                pushUndoSnapshot();
+                if (result.imageData) char.imageData = result.imageData;
+                saveState();
+                done++;
+              } catch (err) {
+                console.error('Error personaje', char.name, err);
+                errors++;
+              }
+              btn.innerHTML = `${icon('play', 12)} ${done}/${chars.length}…`;
+            }
+            renderAll();
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+            showToast(`${done} retratos generados${errors ? ` (${errors} fallos)` : ''}`);
           })();
         } else if (action === 'copy-char-img') {
           const char = series.characters.find(c => c.id === el.dataset.charId);

@@ -6,9 +6,7 @@
 // Enrutado: /proxy/<puerto>/<ruta>  ->  http://127.0.0.1:<puerto>/<ruta>
 // Una instancia de flow-mcp por cuenta Google (puertos 8787, 8788, ...),
 // cada una con su FLOW_MCP_HOME y su npm run login.
-// Además sirve /local-config.json (image-api.local.json, ignorado por git).
 import http from 'node:http';
-import { readFileSync } from 'node:fs';
 
 const PORT = Number(process.env.FLOW_PROXY_PORT || 8790);
 const CORS = {
@@ -20,18 +18,6 @@ const CORS = {
 
 http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, CORS); res.end(); return; }
-  // Config local del usuario (clave de API de imágenes etc.): solo se sirve a localhost.
-  if (req.url.startsWith('/local-config.json')) {
-    try {
-      const cfg = readFileSync(new URL('./image-api.local.json', import.meta.url), 'utf8');
-      res.writeHead(200, { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-      res.end(cfg);
-    } catch {
-      res.writeHead(404, CORS);
-      res.end('{}');
-    }
-    return;
-  }
   const m = req.url.match(/^\/proxy\/(\d+)(\/.*)?$/);
   if (!m) {
     res.writeHead(404, CORS);

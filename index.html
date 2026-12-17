@@ -2985,21 +2985,13 @@
           'Consistency lock: same face, hair, build and clothing in every scene.'
         ].filter(Boolean).join(' ');
 
-        // 1) Retrato de referencia: primero la API propia del usuario (Gemini), si no Flow.
+        // 1) Retrato de referencia con Nano Banana 3 vía Flow (modelo de imagen por defecto).
         const project = 'minidrama-' + series.id + '-chars';
-        let dataUrl = null;
-        try {
-          dataUrl = await localImageGenerate(`${describe} Vertical portrait, waist up, neutral pose, soft studio light.`, '3:4');
-        } catch (e) {
-          showToast(String(e.message).slice(0, 150), 'warn');
-        }
-        if (!dataUrl) {
-          dataUrl = await flowGenerateImage(
-            account, project,
-            `${describe} Vertical portrait, waist up, neutral pose, soft studio light.`,
-            '3:4'
-          );
-        }
+        const dataUrl = await flowGenerateImage(
+          account, project,
+          `${describe} Vertical portrait, waist up, neutral pose, soft studio light.`,
+          '3:4'
+        );
         character.imageData = dataUrl;
         saveState();
         renderAll();
@@ -3275,45 +3267,6 @@
         return flowFetchMediaDataUrl(acc, path);
       }
 
-      // ---------- Imágenes vía API propia del usuario (Google Gemini, directo desde el navegador) ----------
-      // La config la sirve el proxy local (/local-config.json → image-api.local.json, ignorado por git).
-      // Con cuota activa las imágenes salen sin pasar por Flow; si no, se devuelve null y el llamador
-      // cae a flow-mcp.
-      let localImageApi = null;
-      async function loadLocalImageApi() {
-        try {
-          const res = await fetch(`${FLOW_PROXY_BASE}/local-config.json`, { cache: 'no-store' });
-          if (res.ok) localImageApi = await res.json();
-        } catch (e) { /* sin proxy (file://): se ignora */ }
-        return localImageApi;
-      }
-      async function localImageGenerate(prompt, aspect) {
-        const cfg = localImageApi || (await loadLocalImageApi());
-        const apiKey = (cfg && cfg.apiKey) || localStorage.getItem('mdImageApiKey') || '';
-        if (!apiKey) return null;
-        const model = (cfg && cfg.imageModel) || 'gemini-3-pro-image';
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-          method: 'POST',
-          headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: `${prompt}${aspect ? ` Aspect ratio: ${aspect}.` : ''}` }] }],
-            generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
-          })
-        });
-        if (!res.ok) {
-          const e = await res.json().catch(() => ({}));
-          const msg = (e.error && e.error.message) || `Gemini HTTP ${res.status}`;
-          throw new Error(/quota|429|exceeded/i.test(msg)
-            ? 'Tu API de Gemini no tiene cuota de imagen (free tier limit 0): activa facturación en aistudio.google.com/rate-limit o cambia la clave en image-api.local.json.'
-            : msg.slice(0, 160));
-        }
-        const d = await res.json();
-        const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
-        const img = parts.find(p => p.inlineData);
-        if (!img) throw new Error('Gemini no devolvió imagen');
-        return `data:${img.inlineData.mimeType || 'image/png'};base64,${img.inlineData.data}`;
-      }
-
       // Generate all videos for a part using buildFlowVideoPromptWithRefs (with character reference images)
       async function generatePartVideos(series, part, onProgress) {
         const results = [];
@@ -3568,8 +3521,6 @@
       globalThis.flowEnsureProject = flowEnsureProject;
       globalThis.flowFetchMediaDataUrl = flowFetchMediaDataUrl;
       globalThis.flowGenerateImage = flowGenerateImage;
-      globalThis.loadLocalImageApi = loadLocalImageApi;
-      globalThis.localImageGenerate = localImageGenerate;
       globalThis.setActiveAccount = setActiveAccount;
       globalThis.renderFlowAccountsUI = renderFlowAccountsUI;
       globalThis.sanitizeFlowPrompt = sanitizeFlowPrompt;
@@ -3597,17 +3548,6 @@
               <br><strong>Proxy CORS:</strong> corre <code>node flow-proxy.mjs</code> (puerto 8790) — flow-mcp no envía cabeceras CORS.
             </div>
             <div id="flowAccountsContainer"></div>
-            <div style="margin-top:12px;padding:12px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px">
-              <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">
-                <strong>API de imágenes propia (opcional):</strong> clave de Google Gemini
-                (generativelanguage.googleapis.com). Se guarda solo en este navegador (localStorage) o en
-                <code>image-api.local.json</code> vía el proxy local. Con cuota activa, las imágenes salen sin pasar por Flow.
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <input type="password" id="localImageKeyInput" class="input" style="flex:2;min-width:220px;margin-bottom:0" placeholder="Clave de la API de Gemini (AIza… o AQ.…)" />
-                <button type="button" class="btn btn-ghost" id="saveLocalImageKeyBtn">${icon('shield', 13)} Guardar clave</button>
-              </div>
-            </div>
             <div style="margin-top:16px;padding:12px;background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;position:sticky;bottom:0;z-index:2">
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <button type="button" class="btn btn-primary" id="addFlowAccountBtn">${icon('plus', 13)} Añadir cuenta diaria</button>
@@ -3625,13 +3565,6 @@
 
         // Event listeners
         modal.querySelector('#closeFlowModal').onclick = () => modal.remove();
-        const keyInput = modal.querySelector('#localImageKeyInput');
-        if (keyInput) keyInput.value = localStorage.getItem('mdImageApiKey') || '';
-        modal.querySelector('#saveLocalImageKeyBtn').onclick = () => {
-          const v = (keyInput.value || '').trim();
-          if (v) localStorage.setItem('mdImageApiKey', v); else localStorage.removeItem('mdImageApiKey');
-          showToast(v ? 'Clave de imágenes guardada en este navegador' : 'Clave de imágenes eliminada');
-        };
         modal.querySelector('#addFlowAccountBtn').onclick = () => {
           addFlowAccount();
           renderFlowAccountsUI();
@@ -6642,13 +6575,7 @@
               const acc = getActiveFlowAccount();
               if (!acc) throw new Error('No hay cuentas Flow configuradas');
               const prompt = buildSceneImagePrompt(sc, series, part);
-              let dataUrl = null;
-              try {
-                dataUrl = await localImageGenerate(prompt, '9:16');
-              } catch (e) {
-                showToast(String(e.message).slice(0, 150), 'warn');
-              }
-              if (!dataUrl) dataUrl = await flowGenerateImage(acc, `minidrama-${series.id}-stills`, prompt, '9:16');
+              const dataUrl = await flowGenerateImage(acc, `minidrama-${series.id}-stills`, prompt, '9:16');
               pushUndoSnapshot();
               sc.imageData = dataUrl;
               saveState();
@@ -7367,7 +7294,6 @@
       initCraftGrain();
       hydrateToolbarIcons();
       hydrateMenuIcons();
-      loadLocalImageApi();
       // En tablet/móvil el monitor inicia cerrado para no tapar el contenido
       if (window.innerWidth <= 1120) {
         const wb = document.getElementById('workbenchEl');

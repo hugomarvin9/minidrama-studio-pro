@@ -2839,6 +2839,14 @@
         'prima': 'prima de la familia'
       };
 
+      // "Corregir intento fallido": cláusulas de refuerzo por motivo de fallo (Mesa 40/60).
+      const FLOW_FIX_REINFORCEMENTS = {
+        rostro: 'Strict identity lock: the same face, hairstyle, build and clothing as the reference images in every single frame. No face or wardrobe drift.',
+        camara: 'Locked camera with minimal movement: one continuous shot, no cuts, no pans, no whip movements, no zooms beyond a slow push-in.',
+        notext: 'Absolutely no text, no subtitles, no captions, no watermarks, no on-screen writing of any kind; no music, only diegetic sound.',
+        seguro: 'Strict content-safe mode: describe people with neutral terms (no kinship words), keep the scene PG, no explicit violence or medical distress.'
+      };
+
       function sanitizeFlowPrompt(prompt) {
         let sanitized = prompt;
         for (const [trigger, replacement] of Object.entries(FLOW_FILTER_REPLACEMENTS)) {
@@ -2887,6 +2895,22 @@
           lastReset: Date.now()
         }
       ];
+
+      // Contador diario de avance (Mesa 40/60): stills · clips · créditos de hoy.
+      function ensureStatsDay() {
+        const today = new Date().toISOString().slice(0, 10);
+        if (!state.stats || state.stats.date !== today) state.stats = { date: today, stills: 0, clips: 0, credits: 0 };
+        return state.stats;
+      }
+      function bumpStats(kind, n = 1) {
+        const s = ensureStatsDay();
+        s[kind] += n;
+        saveState();
+      }
+      function statsTodayLabel() {
+        const s = ensureStatsDay();
+        return `hoy: ${s.stills} stills · ${s.clips} clips · ${s.credits} créditos`;
+      }
 
       // Daily credit reset check
       function checkDailyReset() {
@@ -2960,6 +2984,7 @@
         if (acc) {
           acc.credits = Math.max(0, acc.credits - credits);
           acc.videosGenerated++;
+          bumpStats('credits', credits);
           if (acc.credits < FLOW_CREDITS_PER_VIDEO) {
             rotateFlowAccount();
           }
@@ -3045,6 +3070,9 @@
         prompt += `EXPRESIÓN Y EMOCIÓN: ${scene.emotion || ''}. `;
         prompt += `SONIDO: solo las voces de los personajes descritos y sonido ambiente natural. Sin música, sin narrador, sin voz en off. `;
         prompt += `PROHIBIDO: texto en pantalla, subtítulos, letreros, letras o números visibles; marcas de agua y logotipos; narrador, voz en off y música de fondo; personas extra más allá de los personajes descritos; cambiar la ropa, el peinado, la cara o la edad de los personajes; cortes de cámara o cambios de ángulo dentro del clip; movimientos bruscos o rápidos de cámara.`;
+        if (scene.flowFix && FLOW_FIX_REINFORCEMENTS[scene.flowFix]) {
+          prompt += ` CORRECCIÓN OBLIGATORIA: ${FLOW_FIX_REINFORCEMENTS[scene.flowFix]}`;
+        }
 
         return sanitizeFlowPrompt(prompt);
       }
@@ -3313,6 +3341,7 @@
               const job = await flowWaitForJob(genResult.job_id, 300000, genResult.accountUsed);
               scene.flowDone = true;
               scene.flowJobId = genResult.job_id;
+              bumpStats('clips');
               scene.flowVideoPath = (job && job.files && job.files[0]) || null;
               if (!scene.flowVideoPath) {
                 try {
@@ -3521,6 +3550,11 @@
       globalThis.flowEnsureProject = flowEnsureProject;
       globalThis.flowFetchMediaDataUrl = flowFetchMediaDataUrl;
       globalThis.flowGenerateImage = flowGenerateImage;
+      globalThis.setSceneFix = setSceneFix;
+      globalThis.buildSceneImagePrompt = buildSceneImagePrompt;
+      globalThis.batchDrop = batchDrop;
+      globalThis.batchMove = batchMove;
+      globalThis.batchAddFiles = batchAddFiles;
       globalThis.setActiveAccount = setActiveAccount;
       globalThis.renderFlowAccountsUI = renderFlowAccountsUI;
       globalThis.sanitizeFlowPrompt = sanitizeFlowPrompt;
@@ -3979,7 +4013,8 @@
           eyeRule,
           `Cámara: ${scene.camera}`,
           `Estilo e iluminación: ${preset.name}. ${series.style.lighting} ${series.style.palette}`,
-          `Sin texto, sin subtítulos, sin marcas de agua.`
+          `Sin texto, sin subtítulos, sin marcas de agua.`,
+          scene.flowFix && FLOW_FIX_REINFORCEMENTS[scene.flowFix] ? `CORRECCIÓN OBLIGATORIA: ${FLOW_FIX_REINFORCEMENTS[scene.flowFix]}` : ''
         ].filter(Boolean).join('\n');
       }
 
@@ -4839,6 +4874,8 @@
                   </div>
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:6px;border-top:1px solid var(--border);flex-wrap:wrap">
                     <button type="button" data-action="copy-loc-prompt" data-loc-id="${escapeHtml(loc.id)}" class="btn btn-primary btn-sm">${icon('copy', 12)}<span>Copiar prompt</span></button>
+                    <button type="button" data-action="gen-loc-bg" data-loc-id="${escapeHtml(loc.id)}" class="btn btn-sm" title="Genera el fondo vacío 9:16 con Nano Banana 3 y lo deja listo para Ctrl+V">${icon('film', 12)}<span>Generar fondo</span></button>
+                    <button type="button" data-action="copy-loc-img" data-loc-id="${escapeHtml(loc.id)}" class="btn btn-sm" title="Copia la imagen de la locación al portapapeles para Ctrl+V en Flow">${icon('copy', 12)}<span>Ctrl+V</span></button>
                     <div style="display:flex;gap:5px">
                       <label class="btn btn-sm" style="cursor:pointer">
                         <span>${loc.imageData ? 'Cambiar' : 'Subir'}</span>
@@ -5230,6 +5267,8 @@
               <p class="page-desc">Copia las referencias visuales con un clic, genera el fotograma 9:16 y produce el clip de ${series.config.clipDuration}s.</p>
             </div>
             <div style="display:flex;gap:6px;align-items:center">
+              <span class="mono" style="font-size:11px;color:var(--text-dim)">${statsTodayLabel()}</span>
+              <button type="button" data-action="open-projection" class="btn btn-sm" title="Sala de proyección 9:16: Parte completa encadenada con subtítulos rítmicos y cues">${icon('play', 12)}<span>Proyectar Parte</span></button>
               <div class="seg-control">
                 <button type="button" data-action="set-flow-mode" data-mode="progressive" class="seg-btn ${series.flowProgressiveMode ? 'active' : ''}">Imagen + Video 8s</button>
                 <button type="button" data-action="set-flow-mode" data-mode="images" class="seg-btn ${!series.flowProgressiveMode ? 'active' : ''}">Solo fotogramas</button>
@@ -5302,6 +5341,14 @@
                       <button type="button" data-action="toggle-scene-prompt" data-scene-idx="${sIdx}" class="btn btn-sm">${sc.showPrompt ? 'Ocultar' : 'Ver prompt'}</button>
                       <button type="button" data-action="copy-scene-prompt" data-scene-idx="${sIdx}" class="btn btn-primary btn-sm">${icon('copy', 12)}<span>Prompt imagen</span></button>
                       <button type="button" data-action="generate-scene-still" data-scene-idx="${sIdx}" class="btn btn-sm" title="Genera el still 9:16 con Nano Banana 3 y lo carga en la escena">${icon('film', 12)}<span>Generar still</span></button>
+                      <select onchange="setSceneFix(${sIdx}, this.value)" class="select select-compact" style="max-width:158px" title="Corregir intento fallido: refuerza el prompt al instante">
+                        <option value="" ${!sc.flowFix ? 'selected' : ''}>Corregir intento…</option>
+                        <option value="rostro" ${sc.flowFix === 'rostro' ? 'selected' : ''}>Blindar rostro/vestuario</option>
+                        <option value="camara" ${sc.flowFix === 'camara' ? 'selected' : ''}>Cámara fija / mín. mov.</option>
+                        <option value="notext" ${sc.flowFix === 'notext' ? 'selected' : ''}>Cero texto / cero música</option>
+                        <option value="seguro" ${sc.flowFix === 'seguro' ? 'selected' : ''}>Modo seguro estricto</option>
+                      </select>
+                      <button type="button" data-action="copy-scene-img" data-scene-idx="${sIdx}" class="btn btn-sm" title="Copia el still al portapapeles para Ctrl+V directo en Flow">${icon('copy', 12)}<span>Ctrl+V</span></button>
                       <label class="btn btn-sm" style="cursor:pointer">
                         <span>${sc.imageData ? 'Cambiar 9:16' : 'Subir 9:16'}</span>
                         <input type="file" accept="image/*" data-upload-scene="${sIdx}" class="hidden" />
@@ -5514,6 +5561,22 @@
               </select>
               <button type="button" data-action="download-capcut-draft" class="btn btn-sm" title="Genera draft_content.json con pistas de video de 8s y subtítulos sincronizados">${icon('download', 12)}<span>Borrador CapCut (.json)</span></button>
               <button type="button" data-action="download-zip" class="btn btn-primary btn-sm">${icon('archive', 12)}<span>Descargar Pack .ZIP</span></button>
+            </div>
+          </div>
+
+          <div class="subbox" style="margin-bottom:14px">
+            <div style="font-size:12.5px;font-weight:700;margin-bottom:6px">Organizador de lote .mp4 → CapCut</div>
+            <div id="batchDropZone" style="border:2px dashed var(--border-strong);border-radius:8px;padding:14px;text-align:center;color:var(--text-muted);font-size:12px"
+                 ondragover="event.preventDefault()" ondrop="batchDrop(event)">
+              Arrastra aquí los .mp4 de Flow (llegan con nombres aleatorios) — se renoman en orden exacto
+              <span class="mono" style="color:var(--cue-amber)">P${part.number}_01_….mp4 … P${part.number}_12_….mp4</span> para CapCut Desktop.<br>
+              <button type="button" class="btn btn-sm" style="margin-top:8px" onclick="document.getElementById('batchFileInput').click()">${icon('upload', 12)}<span>Seleccionar .mp4</span></button>
+              <input type="file" id="batchFileInput" accept="video/mp4,video/*" multiple class="hidden" onchange="batchAddFiles(this.files)" />
+            </div>
+            <div id="batchList" style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${renderBatchList(series, part)}</div>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+              <button type="button" data-action="batch-download" class="btn btn-primary btn-sm" ${uiBatchClips.length ? '' : 'disabled'}>${icon('download', 12)}<span>Descargar renombrados</span></button>
+              <button type="button" data-action="batch-zip" class="btn btn-sm" ${uiBatchClips.length ? '' : 'disabled'}>${icon('archive', 12)}<span>Descargar ZIP renombrado</span></button>
             </div>
           </div>
 
@@ -6578,6 +6641,7 @@
               const dataUrl = await flowGenerateImage(acc, `minidrama-${series.id}-stills`, prompt, '9:16');
               pushUndoSnapshot();
               sc.imageData = dataUrl;
+              bumpStats('stills');
               saveState();
               renderAll();
               showToast(`Still 9:16 de la escena ${sc.number} generado con Nano Banana 3`);
@@ -6591,6 +6655,40 @@
               btn.innerHTML = originalHtml;
             }
           })();
+        } else if (action === 'copy-scene-img') {
+          const sc = part.scenes[Number(el.dataset.sceneIdx)];
+          if (sc) copyEntityImageOrFallback(sc, 'Rodaje Flow');
+        } else if (action === 'gen-loc-bg') {
+          const loc = series.locations.find(l => l.id === el.dataset.locId);
+          if (!loc) return;
+          const btn = el;
+          const originalHtml = btn.innerHTML;
+          btn.disabled = true;
+          btn.innerHTML = `${icon('play', 12)} Generando…`;
+          (async () => {
+            try {
+              const acc = getActiveFlowAccount();
+              if (!acc) throw new Error('No hay cuentas Flow configuradas');
+              const dataUrl = await flowGenerateImage(acc, `minidrama-${series.id}-sets`, buildLocationPrompt(loc, series) + ' Empty background plate, no people, no props on camera.', '9:16');
+              pushUndoSnapshot();
+              loc.imageData = dataUrl;
+              bumpStats('stills');
+              saveState();
+              renderAll();
+              copyEntityImageOrFallback(loc, 'Estilo y Sets');
+            } catch (e) {
+              showToast(`Error generando el fondo: ${String(e.message).slice(0, 140)}`, 'error');
+            } finally {
+              btn.disabled = false;
+              btn.innerHTML = originalHtml;
+            }
+          })();
+        } else if (action === 'open-projection') {
+          openProjectionRoom(series, part);
+        } else if (action === 'batch-download') {
+          batchDownloadAll();
+        } else if (action === 'batch-zip') {
+          batchZip();
         } else if (action === 'copy-last-frame') {
           const sc = part.scenes[Number(el.dataset.sceneIdx)];
           if (sc && sc.lastFrameData) {
@@ -7237,6 +7335,12 @@
           e.preventDefault();
           const loc = bScene ? getLocationObj(series, bScene.locationId) : series.locations[0];
           if (loc) copyEntityImageOrFallback(loc, 'Estilo y Sets');
+        } else if (key === 's') {
+          e.preventDefault();
+          if (!bScene) return;
+          copyTextToClipboard(buildSceneImagePrompt(bScene, series, part), `Prompt still de la escena ${bScene.number} copiado`);
+          window.open('https://labs.google/fx/tools/flow', '_blank');
+          showToast('Flow abierto: pega el prompt y devuelve el still con Ctrl+V');
         } else if (/^[1-5]$/.test(key)) {
           e.preventDefault();
           const n = Number(key) - 1;
@@ -7255,6 +7359,256 @@
           if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
       });
+
+      // Selector "Corregir intento fallido" de cada escena (Mesa 40/60).
+      function setSceneFix(sceneIdx, value) {
+        const series = getActiveSeries();
+        const part = getActivePart(series);
+        const sc = part && part.scenes[Number(sceneIdx)];
+        if (!sc) return;
+        pushUndoSnapshot();
+        sc.flowFix = value || null;
+        saveState();
+        renderAll();
+        showToast(value
+          ? `Corrección "${value}" aplicada: el prompt de la escena ${sc.number} lleva ahora el refuerzo`
+          : 'Corrección retirada de la escena ' + sc.number);
+      }
+
+      // Ctrl+V global: pega la imagen del portapapeles directo en la escena activa (Rodaje Flow).
+      document.addEventListener('paste', function (e) {
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea') return;
+        const items = (e.clipboardData && e.clipboardData.items) || [];
+        for (const it of items) {
+          if (it.type && it.type.startsWith('image/')) {
+            const series = getActiveSeries();
+            const part = getActivePart(series);
+            if (!part || !part.scenes.length) return;
+            const sc = part.scenes[Math.max(0, Math.min(previewState.sceneIdx, part.scenes.length - 1))];
+            const file = it.getAsFile();
+            if (!file) return;
+            e.preventDefault();
+            readImageFile(file, dataUrl => {
+              pushUndoSnapshot();
+              sc.imageData = dataUrl;
+              bumpStats('stills');
+              saveState();
+              renderAll();
+              showToast(`Still pegado en la escena ${sc.number}`);
+            });
+            return;
+          }
+        }
+      });
+
+      // ================= ORGANIZADOR DE LOTE .MP4 (ENTREGA CAPCUT) =================
+      let uiBatchClips = [];
+      function batchAddFiles(files) {
+        let added = 0;
+        for (const f of files) {
+          if (!/video/i.test(f.type) && !/\.mp4$/i.test(f.name)) continue;
+          uiBatchClips.push({ name: f.name, file: f, url: URL.createObjectURL(f) });
+          added++;
+        }
+        if (added) renderAll();
+      }
+      function batchDrop(ev) { ev.preventDefault(); batchAddFiles(ev.dataTransfer.files); }
+      function batchMove(i, d) {
+        const j = i + d;
+        if (j < 0 || j >= uiBatchClips.length) return;
+        const [c] = uiBatchClips.splice(i, 1);
+        uiBatchClips.splice(j, 0, c);
+        renderAll();
+      }
+      function batchClipName(series, part, i) {
+        const sc = part.scenes[i];
+        const role = sc ? normalizeKey(sc.role).replace(/[^a-z0-9]+/g, '_') : `clip${i + 1}`;
+        return `P${part.number}_${String(i + 1).padStart(2, '0')}_${role}.mp4`;
+      }
+      function renderBatchList(series, part) {
+        if (!uiBatchClips.length) return '<div style="font-size:11.5px;color:var(--text-dim)">Sin archivos en el lote: arrastra los .mp4 de Flow aquí.</div>';
+        return uiBatchClips.map((c, i) => `
+          <div style="display:flex;align-items:center;gap:8px;background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;padding:6px">
+            <video src="${c.url}" muted preload="metadata" style="width:34px;height:60px;object-fit:cover;border-radius:4px;flex:none"></video>
+            <span class="mono" style="font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(c.name)}</span>
+            <span class="mono" style="font-size:11px;color:var(--cue-amber);flex:none">${escapeHtml(batchClipName(series, part, i))}</span>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" onclick="batchMove(${i}, -1)" aria-label="Subir en el orden">↑</button>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" onclick="batchMove(${i}, 1)" aria-label="Bajar en el orden">↓</button>
+          </div>`).join('');
+      }
+      function batchDownloadAll() {
+        const series = getActiveSeries();
+        const part = getActivePart(series);
+        uiBatchClips.forEach((c, i) => {
+          const a = document.createElement('a');
+          a.href = c.url;
+          a.download = batchClipName(series, part, i);
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        });
+        showToast(`${uiBatchClips.length} archivos descargados con nombre de orden`);
+      }
+      function crc32(buf) {
+        let table = crc32.table;
+        if (!table) {
+          table = crc32.table = new Uint32Array(256);
+          for (let n = 0; n < 256; n++) {
+            let c = n;
+            for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+            table[n] = c >>> 0;
+          }
+        }
+        let c = 0xFFFFFFFF;
+        for (let i = 0; i < buf.length; i++) c = table[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+        return (c ^ 0xFFFFFFFF) >>> 0;
+      }
+      async function buildZipStore(entries) {
+        const enc = new TextEncoder();
+        const chunks = [];
+        const central = [];
+        let offset = 0;
+        for (const e of entries) {
+          const nameB = enc.encode(e.name);
+          const crc = crc32(e.bytes);
+          const lh = new DataView(new ArrayBuffer(30));
+          lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0, true); lh.setUint16(8, 0, true);
+          lh.setUint16(10, 0, true); lh.setUint16(12, 0, true);
+          lh.setUint32(14, crc, true); lh.setUint32(18, e.bytes.length, true); lh.setUint32(22, e.bytes.length, true);
+          lh.setUint16(26, nameB.length, true); lh.setUint16(28, 0, true);
+          chunks.push(new Uint8Array(lh.buffer), nameB, e.bytes);
+          const ch = new DataView(new ArrayBuffer(46));
+          ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+          ch.setUint16(8, 0, true); ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0, true);
+          ch.setUint32(16, crc, true); ch.setUint32(20, e.bytes.length, true); ch.setUint32(24, e.bytes.length, true);
+          ch.setUint16(28, nameB.length, true);
+          ch.setUint32(42, offset, true);
+          central.push(new Uint8Array(ch.buffer), nameB);
+          offset += 30 + nameB.length + e.bytes.length;
+        }
+        let centralSize = 0;
+        for (const c of central) centralSize += c.length;
+        const end = new DataView(new ArrayBuffer(22));
+        end.setUint32(0, 0x06054b50, true);
+        end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+        end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+        return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+      }
+      async function batchZip() {
+        const series = getActiveSeries();
+        const part = getActivePart(series);
+        const entries = [];
+        for (let i = 0; i < uiBatchClips.length; i++) {
+          entries.push({ name: batchClipName(series, part, i), bytes: new Uint8Array(await uiBatchClips[i].file.arrayBuffer()) });
+        }
+        const blob = await buildZipStore(entries);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `parte${part.number}_lote_renombrado.zip`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast(`ZIP con ${entries.length} clips renombrados`);
+      }
+
+      // ================= SALA DE PROYECCIÓN 9:16 =================
+      // Reproduce la Parte completa encadenando los .mp4 vinculados (o stills), con
+      // subtítulos rítmicos de 2–4 palabras y avisos en vivo del Cue Sheet.
+      function openProjectionRoom(series, part) {
+        const queue = part.scenes.map(sc => ({
+          sc,
+          url: sessionVideoUrls[sc.id] || null,
+          still: sc.imageData || null,
+          dur: (series.config.clipDuration || 8) * 1000
+        }));
+        if (!queue.length) { showToast('Esta parte no tiene escenas', 'warn'); return; }
+        const ov = document.createElement('div');
+        ov.style.cssText = 'position:fixed;inset:0;z-index:300;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px';
+        ov.innerHTML = `
+          <div style="position:relative;height:86vh;aspect-ratio:9/16;max-width:92vw;background:#0a0b0e;border-radius:10px;overflow:hidden">
+            <div id="projStage" style="position:absolute;inset:0"></div>
+            <div id="projCue" style="position:absolute;top:10px;left:12px;right:64px;font-size:11px;color:#ffd479;text-shadow:0 1px 3px #000;font-weight:600"></div>
+            <div id="projCount" style="position:absolute;top:10px;right:12px;font-size:12px;color:#cfd6e4;font-family:monospace"></div>
+            <div id="projSub" style="position:absolute;left:6%;right:6%;bottom:11%;text-align:center;font-size:clamp(18px,4.4vh,34px);font-weight:800;color:#fff;text-shadow:0 2px 10px #000;line-height:1.15"></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button type="button" id="projPrev" class="btn btn-ghost btn-sm">◀ Anterior</button>
+            <button type="button" id="projPlay" class="btn btn-primary btn-sm">Pausa</button>
+            <button type="button" id="projNext" class="btn btn-ghost btn-sm">Siguiente ▶</button>
+            <button type="button" id="projExit" class="btn btn-ghost btn-sm">Salir (Esc)</button>
+          </div>`;
+        document.body.appendChild(ov);
+        const stage = ov.querySelector('#projStage');
+        const sub = ov.querySelector('#projSub');
+        const cue = ov.querySelector('#projCue');
+        const count = ov.querySelector('#projCount');
+        const playBtn = ov.querySelector('#projPlay');
+        let i = 0, playing = true, videoEl = null, subTimer = null, nextTimer = null;
+        function clearTimers() { clearTimeout(subTimer); clearTimeout(nextTimer); }
+        function chunks(text) {
+          const words = (text || '').split(/\s+/).filter(Boolean);
+          const out = [];
+          for (let w = 0; w < words.length; w += 3) out.push(words.slice(w, w + 3).join(' '));
+          if (out.length > 1 && out[out.length - 1].split(' ').length === 1) {
+            out[out.length - 2] += ' ' + out.pop();
+          }
+          return out;
+        }
+        function show(idx) {
+          clearTimers();
+          if (videoEl) { videoEl.pause(); videoEl.remove(); videoEl = null; }
+          i = ((idx % queue.length) + queue.length) % queue.length;
+          const q = queue[i];
+          count.textContent = `${i + 1}/${queue.length} · ${q.sc.title}`;
+          cue.textContent = q.sc.musicCue || q.sc.sfx || '';
+          stage.innerHTML = '';
+          if (q.url) {
+            videoEl = document.createElement('video');
+            videoEl.src = q.url;
+            videoEl.autoplay = true;
+            videoEl.playsInline = true;
+            videoEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover';
+            videoEl.onended = () => { if (playing) show(i + 1); };
+            stage.appendChild(videoEl);
+            videoEl.play().catch(() => {});
+          } else if (q.still) {
+            stage.innerHTML = `<img src="${q.still}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" />`;
+          } else {
+            stage.innerHTML = '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#636b78;font-size:13px">Sin video ni still · vincula el .mp4 en Rodaje</div>';
+          }
+          const cs = chunks(q.sc.dialogue);
+          const per = q.dur / Math.max(1, cs.length);
+          cs.forEach((chunk, k) => {
+            subTimer = setTimeout(() => { if (playing) sub.textContent = chunk; }, k * per);
+          });
+          if (!cs.length) sub.textContent = '';
+          if (!q.url && playing) nextTimer = setTimeout(() => { if (playing) show(i + 1); }, q.dur);
+        }
+        function close() {
+          clearTimers();
+          if (videoEl) { videoEl.pause(); videoEl.remove(); }
+          document.removeEventListener('keydown', onKey, true);
+          ov.remove();
+        }
+        function onKey(e) {
+          if (e.key === 'Escape') { e.stopPropagation(); close(); }
+          else if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); playBtn.click(); }
+          else if (e.key === 'ArrowRight') { e.stopPropagation(); show(i + 1); }
+          else if (e.key === 'ArrowLeft') { e.stopPropagation(); show(i - 1); }
+        }
+        document.addEventListener('keydown', onKey, true);
+        ov.querySelector('#projPrev').onclick = () => show(i - 1);
+        ov.querySelector('#projNext').onclick = () => show(i + 1);
+        ov.querySelector('#projExit').onclick = close;
+        playBtn.onclick = () => {
+          playing = !playing;
+          playBtn.textContent = playing ? 'Pausa' : 'Reanudar';
+          if (playing) show(i);
+          else { clearTimers(); if (videoEl) videoEl.pause(); }
+        };
+        show(0);
+      }
 
       function initCraftGrain() {
         try {

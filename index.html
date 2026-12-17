@@ -3034,10 +3034,11 @@
         // Sanitize prompt for content filter
         const sanitizedPrompt = sanitizeFlowPrompt(prompt);
 
-        // sceneSchema real de flow-mcp: model omitido => modelo actual de Flow (Omni 1.2 Flash).
+        // Regla de negocio del usuario: los videos SIEMPRE con Veo 3.1 Lite (duración 4/6/8 s).
         const scene = {
           prompt: sanitizedPrompt,
           type: 'video',
+          model: options.model || 'Veo 3.1 - Lite',
           aspect_ratio: options.aspectRatio || '9:16',
           duration: options.duration || 8,
           max_credits: FLOW_CREDITS_PER_VIDEO,
@@ -3045,7 +3046,6 @@
           retries: 1,
           ...options.extra
         };
-        if (options.model) scene.model = options.model;
         // Referencias de personaje: asset:<nombre> creados con /api/character (máx 3)
         const refs = (options.referenceImages || []).slice(0, 3);
         if (refs.length && !options.firstFrame) scene.reference_images = refs;
@@ -3097,6 +3097,27 @@
 
       async function flowListAssets(project, accountId = null) {
         return flowApiCall('assets', { project }, accountId);
+      }
+
+      // Sincroniza créditos REALES desde Flow (status.flow.credits_remaining) al tracking local.
+      // El saldo de tu cuenta puede diferir del máximo teórico (p.ej. plan de 1000 con 50 restantes).
+      async function syncFlowCredits(accountId = null) {
+        const list = accountId ? flowAccounts.filter(a => a.id === accountId) : flowAccounts;
+        const results = [];
+        for (const acc of list) {
+          try {
+            const st = await flowApiCall('status', { detailed: true }, acc.id);
+            const cr = st && st.flow ? st.flow.credits_remaining : undefined;
+            if (typeof cr === 'number') {
+              acc.credits = cr;
+              acc.maxCredits = Math.max(acc.maxCredits, cr);
+              results.push(`${acc.id}:${cr}`);
+            }
+          } catch (e) { /* instancia no disponible */ }
+        }
+        saveState();
+        renderFlowAccountsUI();
+        return results;
       }
 
       // Generate all videos for a part using buildFlowVideoPromptWithRefs (with character reference images)
@@ -3479,6 +3500,7 @@
       globalThis.ensureAccountToken = ensureAccountToken;
       globalThis.flowUpload = flowUpload;
       globalThis.accountBaseUrl = accountBaseUrl;
+      globalThis.syncFlowCredits = syncFlowCredits;
       globalThis.setActiveAccount = setActiveAccount;
       globalThis.renderFlowAccountsUI = renderFlowAccountsUI;
       globalThis.sanitizeFlowPrompt = sanitizeFlowPrompt;
@@ -3519,6 +3541,7 @@
 
         // Render accounts
         renderFlowAccountsUI();
+        syncFlowCredits().catch(() => {});
 
         // Event listeners
         modal.querySelector('#closeFlowModal').onclick = () => modal.remove();
@@ -5141,6 +5164,14 @@
               </div>
               <button type="button" data-action="complete-and-next" data-current="escenas" data-next="animacion" class="btn btn-primary btn-sm">Siguiente: Animación</button>
             </div>
+          </div>
+
+          <div class="subbox" style="border-left:3px solid var(--cue-amber);font-size:12px;color:var(--text-muted);line-height:1.5">
+            <strong style="color:var(--text-main)">Dos modos de generación:</strong>
+            <strong>Manual (recomendado)</strong> — copia aquí referencias y prompts y genera en tu propia pestaña de Flow
+            (sesión humana, nunca marcada por Google); al marcar «Clip listo» la app descuenta créditos y rota de cuenta.
+            <strong>Automático (Flow-mcp)</strong> — «Flow → Generar videos»; Google puede marcar la sesión automatizada
+            («unusual activity»), úsalo con pausas largas y bajo tu riesgo.
           </div>
 
           <div style="display:flex;flex-direction:column;gap:12px">
@@ -6905,7 +6936,14 @@
           const sc = part.scenes[Number(el.dataset.sceneIdx)];
           if (sc) {
             pushUndoSnapshot();
+            const wasDone = sc.flowDone;
             sc.flowDone = el.checked;
+            if (el.checked && !wasDone) {
+              // Modo manual: el usuario generó el clip en su propia pestaña de Flow;
+              // descontamos créditos de la cuenta activa (con rotación automática).
+              const acc = getActiveFlowAccount();
+              if (acc) deductFlowCredits(acc.id);
+            }
             saveState();
             renderAll();
           }

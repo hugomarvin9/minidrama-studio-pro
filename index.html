@@ -932,6 +932,93 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 8px;
+      gap: 12px;
+    }
+    .flow-account-name {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .flow-account-power {
+      position: relative;
+    }
+    .btn-power {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      border: none;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+      transition: transform 0.15s, box-shadow 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-power:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.6);
+    }
+    .btn-power:active {
+      transform: scale(0.95);
+    }
+    .btn-power svg {
+      width: 14px;
+      height: 14px;
+      stroke: #fff;
+    }
+    .power-menu {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      margin-top: 6px;
+      min-width: 180px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+      padding: 6px 0;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-4px);
+      transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+      z-index: 10;
+    }
+    .power-menu.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    .power-menu button[role="menuitem"] {
+      width: 100%;
+      text-align: left;
+      padding: 8px 12px;
+      background: none;
+      border: none;
+      color: var(--text-main);
+      font-size: 12.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .power-menu button[role="menuitem"]:hover {
+      background: var(--bg-input);
+    }
+    .power-menu button[role="menuitem"].danger {
+      color: var(--cue-red);
+    }
+    .power-menu button[role="menuitem"].danger:hover {
+      background: rgba(239, 68, 68, 0.1);
+    }
+    .power-menu hr {
+      margin: 4px 0;
+      border: none;
+      border-top: 1px solid var(--border);
+    }
+    .power-menu svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
     }
     .flow-account-name {
       font-weight: 600;
@@ -1430,7 +1517,8 @@
         x: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>',
         pin: '<path d="M8 14s4-3.6 4-7a4 4 0 1 0-8 0c0 3.4 4 7 4 7z"/><circle cx="8" cy="7" r="1.4"/>',
         check: '<path d="M3.5 8.5 6.5 11.5 12.5 4.5"/>',
-        clipboard: '<rect x="4" y="3.5" width="8" height="10" rx="1.2"/><path d="M6.5 2.5h3v2h-3z"/>'
+        clipboard: '<rect x="4" y="3.5" width="8" height="10" rx="1.2"/><path d="M6.5 2.5h3v2h-3z"/>',
+        loader: '<path d="M8 2.5a5.5 5.5 0 0 1 5.5 5.5" stroke-dasharray="17.3 17.3"><animateTransform attributeName="transform" type="rotate" from="0 8 8" to="360 8 8" dur="1s" repeatCount="indefinite"/></path>'
       };
 
       function icon(name, size) {
@@ -3449,6 +3537,18 @@
                 ${acc.active ? '<span class="badge badge-ok">ACTIVA</span>' : ''}
                 <span class="flow-connection-status" data-account="${acc.id}"></span>
               </span>
+              <div class="flow-account-power" data-account="${acc.id}">
+                <button type="button" class="btn btn-power" data-action="toggle-power-menu" title="Opciones de cuenta">
+                  ${icon('power', 14)}
+                </button>
+                <div class="power-menu" role="menu">
+                  <button type="button" role="menuitem" data-action="test-flow-account" data-account-id="${acc.id}">${icon('wifi', 12)} Probar conexión</button>
+                  <button type="button" role="menuitem" data-action="set-active-account" data-account-id="${acc.id}" ${acc.active ? 'disabled' : ''}>${icon('check', 12)} ${acc.active ? 'Ya activa' : 'Activar'}</button>
+                  <button type="button" role="menuitem" data-action="view-flow-status" data-account-id="${acc.id}">${icon('info', 12)} Ver estado detallado</button>
+                  ${flowAccounts.length > 1 && acc.id !== 'account-main' ? `<hr style="margin:4px 0;border-color:var(--border)">` : ''}
+                  ${flowAccounts.length > 1 && acc.id !== 'account-main' ? `<button type="button" role="menuitem" data-action="remove-flow-account" data-account-id="${acc.id}" class="danger">${icon('trash', 12)} Eliminar cuenta</button>` : ''}
+                </div>
+              </div>
               <span class="flow-account-status ${acc.credits >= FLOW_CREDITS_PER_VIDEO ? 'ok' : 'low'}">
                 ${acc.credits}/${acc.maxCredits} créditos
               </span>
@@ -3697,6 +3797,10 @@
 
         // Delegate events for dynamic buttons
         modal.addEventListener('click', (e) => {
+          // Close power menus when clicking outside
+          if (!e.target.closest('.flow-account-power')) {
+            document.querySelectorAll('.power-menu.open').forEach(m => m.classList.remove('open'));
+          }
           const btn = e.target.closest('[data-action]');
           if (!btn) return;
           const action = btn.dataset.action;
@@ -3717,6 +3821,33 @@
             if (confirm('¿Eliminar esta cuenta diaria?')) {
               removeFlowAccount(accountId);
             }
+          } else if (action === 'toggle-power-menu') {
+            const menu = btn.nextElementSibling;
+            document.querySelectorAll('.power-menu.open').forEach(m => {
+              if (m !== menu) m.classList.remove('open');
+            });
+            menu.classList.toggle('open');
+            e.stopPropagation();
+          } else if (action === 'test-flow-account') {
+            const acc = flowAccounts.find(a => a.id === accountId);
+            if (!acc) return;
+            btn.disabled = true;
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = `${icon('loader', 12)} Probando…`;
+            flowStatus(accountId).then(status => {
+              const connected = status.flow?.signedIn && status.flow?.inProject;
+              showToast(connected
+                ? `Conectado: ${status.flow.plan || 'Free'} · ${status.flow.credits_remaining} créditos`
+                : 'No conectado (verificar token/puerto)', connected ? 'ok' : 'warn');
+            }).catch(err => showToast(err.message, 'error'))
+              .finally(() => { btn.disabled = false; btn.innerHTML = originalHtml; });
+          } else if (action === 'view-flow-status') {
+            const acc = flowAccounts.find(a => a.id === accountId);
+            if (!acc) return;
+            flowStatus(accountId).then(status => {
+              const s = status.flow || {};
+              showToast(`Cuenta: ${acc.email}\n${s.signedIn ? '✓ Firmado' : '✗ No firmado'} · ${s.inProject ? '✓ Proyecto abierto' : '✗ Sin proyecto'} · ${s.plan || 'N/A'} · ${s.credits_remaining !== undefined ? s.credits_remaining + ' créditos' : ''}`, 'info');
+            }).catch(err => showToast(err.message, 'error'));
           }
         });
 

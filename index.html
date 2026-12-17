@@ -5158,6 +5158,7 @@
                 <p style="font-size:12px;color:var(--text-muted)">Genera el fondo vacío de cada locación y súbelo (o pega con Ctrl+V) para adjuntarlo en Google Flow.</p>
               </div>
               <button type="button" data-action="add-location" class="btn btn-sm">${icon('plus', 12)}<span>Añadir set</span></button>
+              <button type="button" data-action="gen-all-loc-bg" class="btn btn-primary btn-sm" ${series.locations.length === 0 ? 'disabled' : ''}>${icon('shield', 13)}<span>Generar todos los sets</span></button>
             </div>
             <div class="grid-sets">
               ${series.locations.map((loc, lIdx) => `
@@ -7121,6 +7122,36 @@
               btn.disabled = false;
               btn.innerHTML = originalHtml;
             }
+          })();
+        } else if (action === 'gen-all-loc-bg') {
+          const locs = series.locations.filter(l => l && l.name);
+          if (!locs.length) { showToast('No hay sets en la lista', 'warn'); return; }
+          const acc = getActiveFlowAccount();
+          if (!acc) { showToast('No hay cuentas Flow configuradas', 'error'); return; }
+          const btn = el;
+          const originalHtml = btn.innerHTML;
+          btn.disabled = true;
+          btn.innerHTML = `${icon('play', 12)} Generando ${locs.length}…`;
+          let done = 0, errors = 0;
+          (async () => {
+            for (const loc of locs) {
+              try {
+                const dataUrl = await flowGenerateImage(acc, `minidrama-${series.id}-sets`, buildLocationPrompt(loc, series) + ' Empty background plate, no people, no props on camera.', '9:16');
+                pushUndoSnapshot();
+                loc.imageData = dataUrl;
+                bumpStats('stills');
+                done++;
+              } catch (err) {
+                console.error('Error set', loc.name, err);
+                errors++;
+              }
+              btn.innerHTML = `${icon('play', 12)} ${done}/${locs.length}…`;
+            }
+            saveState();
+            renderAll();
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+            showToast(`${done} sets generados${errors ? ` (${errors} fallos)` : ''}`);
           })();
         } else if (action === 'open-projection') {
           openProjectionRoom(series, part);

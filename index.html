@@ -6924,6 +6924,48 @@
         exportCapCutPackage(series, part);
       });
 
+      // Topbar export / series actions (buttons outside appMain, need direct listeners)
+
+      document.querySelector('[data-action="export-capcut"]').addEventListener('click', function () {
+        const series = getActiveSeries();
+        const part = getActivePart(series);
+        if (!part || !part.scenes.length) { showToast('No hay escenas en la parte activa', 'warn'); return; }
+        exportCapCutPackage(series, part);
+        showToast('Paquete CapCut exportado');
+      });
+
+      document.querySelector('[data-action="export-srt"]').addEventListener('click', function () {
+        const series = getActiveSeries();
+        const part = getActivePart(series);
+        if (!part || !part.scenes.length) { showToast('No hay escenas en la parte activa', 'warn'); return; }
+        const srt = buildSrtForPart(series, part);
+        const slug = normalizeKey(series.title).replace(/[^a-z0-9]+/g, '_') || 'minidrama';
+        downloadTextFile(srt, `${slug}_parte_${part.number}.srt`, 'text/plain');
+        showToast('Subtítulos .SRT descargados');
+      });
+
+      document.querySelector('[data-action="export-zip"]').addEventListener('click', function () {
+        const series = getActiveSeries();
+        const part = getActivePart(series);
+        if (!part || !part.scenes.length) { showToast('No hay escenas en la parte activa', 'warn'); return; }
+        exportActivePartZip();
+        showToast('Pack .ZIP descargado');
+      });
+
+      document.querySelector('[data-action="print-sheet"]').addEventListener('click', function () {
+        const series = getActiveSeries();
+        const part = getActivePart(series);
+        if (!part || !part.scenes.length) { showToast('No hay escenas en la parte activa', 'warn'); return; }
+        const printSheet = document.getElementById('printSheet');
+        if (printSheet) {
+          printSheet.innerHTML = renderPrintSheet(series, part);
+          printSheet.style.display = 'block';
+          window.print();
+          printSheet.style.display = 'none';
+          showToast('Hoja de rodaje enviada a impresión');
+        }
+      });
+
       // Notes
       document.getElementById('btnSaveNote').addEventListener('click', function () {
         const input = document.getElementById('correctionInput');

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Diagnóstico - Minidrama Studio</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background: #1a1a1a; color: #fff; }
+    .ok { color: #10b981; }
+    .error { color: #ef4444; }
+    .warn { color: #f59e0b; }
+    .box { background: #2a2a2a; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    button { background: #10b981; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #059669; }
+  </style>
+</head>
+<body>
+  <h1>🔍 Diagnóstico - Minidrama Studio</h1>
+  
+  <div class="box">
+    <h3>1. Servidor web (puerto 9999)</h3>
+    <p id="web9999">Probando...</p>
+  </div>
+  
+  <div class="box">
+    <h3>2. flow-mcp (puerto 8787)</h3>
+    <p id="flow8787">Probando...</p>
+  </div>
+  
+  <div class="box">
+    <h3>3. Proxy CORS (puerto 8790)</h3>
+    <p id="proxy8790">Probando...</p>
+  </div>
+
+  <div class="box">
+    <h3>📋 Solución rápida</h3>
+    <p>Si algo falla:</p>
+    <ol>
+      <li>Ejecuta <strong>EJECUTAR.bat</strong> nuevamente</li>
+      <li>Si no abre Chrome, abre manualmente: <code>http://127.0.0.1:9999/</code></li>
+      <li>Si sigue sin cargar, ejecuta <strong>DETENER_TODO.bat</strong> y vuelve a ejecutar <strong>EJECUTAR.bat</strong></li>
+      <li>Usa <strong>Google Chrome</strong>, no Brave (Brave tiene caché de la versión anterior)</li>
+    </ol>
+  </div>
+
+  <script>
+    async function check(url, elementId) {
+      try {
+        const res = await fetch(url, { timeout: 5000 });
+        if (res.ok) {
+          document.getElementById(elementId).innerHTML = '<span class="ok">✓ OK</span> - ' + url;
+        } else {
+          document.getElementById(elementId).innerHTML = '<span class="error">✗ ERROR</span> - ' + url + ' (estado ' + res.status + ')';
+        }
+      } catch (e) {
+        document.getElementById(elementId).innerHTML = '<span class="error">✗ NO RESPONDE</span> - ' + url;
+      }
+    }
+    
+    check('http://127.0.0.1:9999/', 'web9999');
+    check('http://127.0.0.1:8787/api/health', 'flow8787');
+    check('http://127.0.0.1:8790/', 'proxy8790');
+  </script>
+</body>
+</html>

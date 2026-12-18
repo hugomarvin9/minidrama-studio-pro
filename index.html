@@ -1078,12 +1078,49 @@
       font-weight: 600;
       color: var(--text-main);
     }
-    .flow-account-status {
-      font-size: 11px;
+    .flow-account-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .flow-account-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .flow-account-status-badge.active {
+      background: rgba(46, 160, 67, 0.12);
+      color: var(--cue-green);
+      border: 1px solid rgba(46, 160, 67, 0.25);
+    }
+    .flow-account-status-badge.inactive {
+      background: rgba(100, 116, 139, 0.12);
+      color: var(--text-dim);
+      border: 1px solid rgba(100, 116, 139, 0.25);
+    }
+    .flow-account-connection {
+      font-size: 10.5px;
       font-weight: 600;
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .flow-account-connection.connected {
+      background: rgba(46, 160, 67, 0.12);
+      color: var(--cue-green);
+      border: 1px solid rgba(46, 160, 67, 0.25);
+    }
+    .flow-account-connection.disconnected {
+      background: rgba(239, 68, 68, 0.12);
+      color: var(--cue-red);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+    }
+    .flow-account-credits {
+      font-size: 11px;
+      color: var(--text-muted);
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
     .flow-account-status.ok {
       color: var(--cue-green);
@@ -3590,13 +3627,20 @@
           <div class="flow-account-card ${acc.active ? 'active' : ''}" data-account-id="${acc.id}">
             <div class="flow-account-header">
               <div class="flow-account-info">
-                <span class="flow-account-name">
-                  ${acc.type === 'main' ? '⭐' : '🔄'} ${escapeHtml(acc.email || `Cuenta ${acc.type}`)}
-                </span>
-                <span class="flow-account-badge ${acc.active ? 'active' : 'inactive'}">
-                  ${acc.active ? 'Activa' : 'Inactiva'}
-                </span>
-                <span class="flow-account-credits">${acc.credits}/${acc.maxCredits} créditos</span>
+                <div class="flow-account-main">
+                  <span class="flow-account-name">
+                    ${acc.type === 'main' ? '⭐' : '🔄'} ${escapeHtml(acc.email || `Cuenta ${acc.type}`)}
+                  </span>
+                  <span class="flow-account-status-badge ${acc.active ? 'active' : 'inactive'}">
+                    ${acc.active ? 'ACTIVA EN LA APP' : 'Inactiva'}
+                  </span>
+                </div>
+                <div class="flow-account-meta">
+                  <span class="flow-account-credits">${acc.credits}/${acc.maxCredits} créditos</span>
+                  <span class="flow-account-connection ${acc.connected ? 'connected' : 'disconnected'}" title="${acc.connected ? 'Conectado a Flow' : 'Sin conexión a Flow'}">
+                    ${acc.connected ? '● Conectado a Flow' : '○ Sin conexión a Flow'}
+                  </span>
+                </div>
               </div>
               <div class="flow-account-power" data-account="${acc.id}">
                 <button type="button" class="btn btn-power" data-action="toggle-power-menu" title="Opciones de cuenta">
@@ -3640,22 +3684,22 @@
       }
 
       async function checkAllFlowConnections() {
-        const statuses = document.querySelectorAll('.flow-connection-status');
+        const statuses = document.querySelectorAll('.flow-account-connection');
         for (const el of statuses) {
-          el.className = 'flow-connection-status checking';
+          el.className = 'flow-account-connection checking';
         }
         for (const acc of flowAccounts) {
-          const el = document.querySelector(`.flow-connection-status[data-account="${acc.id}"]`);
+          const el = document.querySelector(`.flow-account-connection[data-account="${acc.id}"]`);
           if (!el) continue;
           try {
             const status = await flowStatus(acc.id);
             const connected = status.flow?.signedIn && status.flow?.inProject;
-            el.className = 'flow-connection-status ' + (connected ? 'connected' : '');
-            el.title = connected 
-              ? `Conectado: ${status.flow.plan || 'Free'} · ${status.flow.credits_remaining} créditos`
+            el.className = 'flow-account-connection ' + (connected ? 'connected' : 'disconnected');
+            el.title = connected
+              ? `Conectado: ${status.flow?.plan || 'Free'} · ${status.flow?.credits_remaining} créditos`
               : 'Sin conexión (verificar token/puerto)';
           } catch (e) {
-            el.className = 'flow-connection-status';
+            el.className = 'flow-account-connection disconnected';
             el.title = `Error: ${String(e.message).slice(0, 80)}`;
           }
         }

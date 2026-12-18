@@ -3995,7 +3995,37 @@
           }
         }
         if (learnedEmail) renderFlowAccountsUI();
+        updateFlowToolbarButton();
       }
+
+      function updateFlowToolbarButton() {
+        const btn = document.getElementById('btnFlowMenu');
+        if (!btn) return;
+        const anyConnected = flowAccounts.some(a => a.connected);
+        const anySigned = flowAccounts.some(a => a._flowDetail && a._flowDetail.includes('firmada'));
+        const hasAccounts = flowAccounts.length > 0;
+
+        let dotColor, text;
+        if (anyConnected) {
+          dotColor = 'var(--cue-green)';
+          text = 'Flow · ON';
+        } else if (anySigned || hasAccounts) {
+          dotColor = 'var(--cue-amber)';
+          text = 'Flow · OFF';
+        } else {
+          dotColor = 'var(--cue-red)';
+          text = 'Flow · OFF';
+        }
+
+        btn.innerHTML = `
+          <span class="flow-status-indicator" style="display:inline-flex;align-items:center;gap:6px;">
+            <span class="flow-status-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${dotColor};box-shadow:0 0 6px ${dotColor};"></span>
+            <span>${text}</span>
+          </span>
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg>
+        `;
+      }
+      globalThis.updateFlowToolbarButton = updateFlowToolbarButton;
 
       function updateFlowAccountEmail(accountId, email) {
         const acc = flowAccounts.find(a => a.id === accountId);
@@ -8633,6 +8663,7 @@
       initCraftGrain();
       hydrateToolbarIcons();
       hydrateMenuIcons();
+      updateFlowToolbarButton();
       // En tablet/móvil el monitor inicia cerrado para no tapar el contenido
       if (window.innerWidth <= 1120) {
         const wb = document.getElementById('workbenchEl');

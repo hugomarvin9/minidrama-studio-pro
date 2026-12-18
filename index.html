@@ -1177,6 +1177,195 @@
       font-size: 10px;
     }
 
+    /* Flow Accounts Modal — ventana reorganizada (17 dic 2026):
+       cuentas primero, ayuda técnica desplegable al final. */
+    .flow-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .flow-modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .flow-modal-subtitle {
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .flow-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .flow-summary-chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .flow-account-info {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    .flow-fields {
+      display: grid;
+      grid-template-columns: minmax(170px, 1.4fr) 86px minmax(150px, 1.2fr) auto;
+      gap: 8px;
+      align-items: end;
+      margin-bottom: 10px;
+    }
+    .flow-field label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .flow-field .input {
+      width: 100%;
+      margin-bottom: 0;
+      box-sizing: border-box;
+    }
+    .flow-fields .btn {
+      height: 30px;
+      white-space: nowrap;
+    }
+    @media (max-width: 640px) {
+      .flow-fields {
+        grid-template-columns: 1fr 86px;
+      }
+      .flow-field-token {
+        grid-column: 1 / -1;
+      }
+    }
+    .flow-account-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+    .flow-account-actions {
+      display: flex;
+      gap: 6px;
+      margin-left: auto;
+    }
+    .flow-help {
+      margin-top: 4px;
+      padding: 10px 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .flow-help summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .flow-help-body {
+      margin-top: 8px;
+      line-height: 1.55;
+    }
+    .flow-help-body p {
+      margin: 0 0 8px;
+    }
+    .flow-help-body p:last-child {
+      margin-bottom: 0;
+    }
+    .flow-modal-footer {
+      margin-top: 14px;
+      padding: 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+    }
+    .flow-modal-footer-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    /* Tarjetas alineadas, botón de poder pequeño y elegante (v2) */
+    .flow-account-header {
+      align-items: flex-start;
+    }
+    .flow-account-main {
+      flex-wrap: wrap;
+      row-gap: 4px;
+    }
+    .flow-account-name {
+      font-size: 13.5px;
+      word-break: break-all;
+    }
+    .flow-account-status-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      padding: 0 8px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+    .flow-account-connection {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      padding: 0 8px;
+      border-radius: 999px;
+    }
+    .flow-account-connection.checking {
+      background: rgba(229, 160, 13, 0.12);
+      color: var(--cue-amber);
+      border: 1px solid rgba(229, 160, 13, 0.3);
+    }
+    .flow-connection-detail {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+    .btn-power {
+      width: 28px;
+      height: 28px;
+      flex: 0 0 28px;
+      padding: 0;
+      background: var(--bg-panel);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      box-shadow: none;
+      cursor: pointer;
+    }
+    .btn-power:hover {
+      transform: none;
+      color: var(--cue-green);
+      border-color: rgba(46, 160, 67, 0.45);
+      box-shadow: none;
+    }
+    .flow-account-card.active .btn-power {
+      color: var(--cue-green);
+      border-color: rgba(46, 160, 67, 0.45);
+      background: rgba(46, 160, 67, 0.10);
+    }
+    .btn-power svg {
+      width: 14px;
+      height: 14px;
+      flex: none;
+      stroke: currentColor;
+    }
+
     /* Toasts */
     @keyframes toastSlideIn {
       from { opacity: 0; transform: translateY(6px) scale(0.98); }
@@ -1622,6 +1811,10 @@
         pin: '<path d="M8 14s4-3.6 4-7a4 4 0 1 0-8 0c0 3.4 4 7 4 7z"/><circle cx="8" cy="7" r="1.4"/>',
         check: '<path d="M3.5 8.5 6.5 11.5 12.5 4.5"/>',
         clipboard: '<rect x="4" y="3.5" width="8" height="10" rx="1.2"/><path d="M6.5 2.5h3v2h-3z"/>',
+        power: '<path d="M8 2v5.2"/><path d="M5.1 4.4a4.7 4.7 0 1 0 5.8 0"/>',
+        info: '<circle cx="8" cy="8" r="6.2"/><path d="M8 7.4v3.4"/><circle cx="8" cy="5" r="0.6" fill="currentColor"/>',
+        'refresh-cw': '<path d="M13.2 8a5.2 5.2 0 1 1-1.5-3.7"/><path d="M13.4 1.9v2.8h-2.8"/>',
+        'rotate-ccw': '<path d="M2.8 8a5.2 5.2 0 1 0 1.5-3.7"/><path d="M2.6 1.9v2.8h2.8"/>',
         loader: '<path d="M8 2.5a5.5 5.5 0 0 1 5.5 5.5" stroke-dasharray="17.3 17.3"><animateTransform attributeName="transform" type="rotate" from="0 8 8" to="360 8 8" dur="1s" repeatCount="indefinite"/></path>'
       };
 
@@ -2346,6 +2539,7 @@
       }
 
       function saveState(fromUserEdit) {
+        try { if (globalThis.__persistFlowAccounts) globalThis.__persistFlowAccounts(); } catch (e) {}
         if (saveDebounceTimer) {
           clearTimeout(saveDebounceTimer);
           saveDebounceTimer = null;
@@ -3108,6 +3302,45 @@
         }
       ];
 
+      // Las cuentas Flow se guardan en este navegador (por dirección: 127.0.0.1 y
+      // localhost guardan copias separadas; usa siempre la misma dirección).
+      const FLOW_ACCOUNTS_STORAGE_KEY = 'web-minidramas-flow-accounts-v1';
+      function persistFlowAccounts() {
+        try {
+          localStorage.setItem(FLOW_ACCOUNTS_STORAGE_KEY, JSON.stringify(flowAccounts.map(acc => ({
+            id: acc.id, email: acc.email || '', type: acc.type,
+            credits: acc.credits, maxCredits: acc.maxCredits,
+            videosGenerated: acc.videosGenerated, active: !!acc.active,
+            token: acc.token || '', port: acc.port || FLOW_DEFAULT_PORT,
+            lastReset: acc.lastReset || Date.now()
+          }))));
+        } catch (e) { /* almacenamiento no disponible */ }
+      }
+      globalThis.__persistFlowAccounts = persistFlowAccounts;
+      (function loadFlowAccounts() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(FLOW_ACCOUNTS_STORAGE_KEY) || 'null');
+          if (!Array.isArray(saved) || !saved.length) return;
+          const clean = saved
+            .filter(a => a && typeof a === 'object' && a.id && a.id !== 'account-auto-8790')
+            .map(a => ({
+              id: String(a.id),
+              email: typeof a.email === 'string' ? a.email : '',
+              type: a.type === 'main' ? 'main' : 'daily',
+              credits: Math.max(0, Number(a.credits) || 0),
+              maxCredits: Math.max(1, Number(a.maxCredits) || FLOW_DAILY_CREDITS),
+              videosGenerated: Math.max(0, Number(a.videosGenerated) || 0),
+              active: !!a.active,
+              token: typeof a.token === 'string' ? a.token : '',
+              port: Math.min(65535, Math.max(1024, Number(a.port) || FLOW_DEFAULT_PORT)),
+              lastReset: Number(a.lastReset) || Date.now()
+            }));
+          if (!clean.length) return;
+          flowAccounts = clean;
+          if (!flowAccounts.some(a => a.active)) flowAccounts[0].active = true;
+        } catch (e) { /* se quedan las cuentas por defecto */ }
+      })();
+
       // Contador diario de avance (Mesa 40/60): stills · clips · créditos de hoy.
       function ensureStatsDay() {
         const today = new Date().toISOString().slice(0, 10);
@@ -3161,7 +3394,10 @@
         if (acc) {
           acc.port = parseInt(port, 10) || FLOW_DEFAULT_PORT;
           acc.token = ''; // el token pertenece a la instancia anterior
+          acc.connected = false;
+          acc._flowDetail = '';
           saveState();
+          renderFlowAccountsUI();
         }
       }
 
@@ -3173,6 +3409,7 @@
         while (attempts < flowAccounts.length) {
           if (flowAccounts[nextIdx].credits >= FLOW_CREDITS_PER_VIDEO) {
             flowAccounts.forEach((a, i) => a.active = i === nextIdx);
+            persistFlowAccounts();
             return flowAccounts[nextIdx];
           }
           nextIdx = (nextIdx + 1) % flowAccounts.length;
@@ -3632,6 +3869,11 @@
       function renderFlowAccountsUI() {
         const container = document.getElementById('flowAccountsContainer');
         if (!container) return;
+        const activeSummary = document.getElementById('flowActiveSummary');
+        if (activeSummary) {
+          const act = flowAccounts.find(a => a.active);
+          activeSummary.textContent = 'Activa en la app: ' + (act ? (act.email || (act.type === 'main' ? 'Cuenta principal' : 'Cuenta diaria')) : 'ninguna');
+        }
 
         container.innerHTML = flowAccounts.map((acc, idx) => `
           <div class="flow-account-card ${acc.active ? 'active' : ''}" data-account-id="${acc.id}">
@@ -3639,18 +3881,19 @@
               <div class="flow-account-info">
                 <div class="flow-account-main">
                   <span class="flow-account-name">
-                    ${acc.type === 'main' ? '⭐' : '🔄'} ${escapeHtml(acc.email || `Cuenta ${acc.type}`)}
+                    ${acc.type === 'main' ? '⭐' : '🔄'} ${escapeHtml(acc.email || (acc.type === 'main' ? 'Cuenta principal' : 'Cuenta diaria'))}
                   </span>
-                  <span class="flow-account-status-badge ${acc.active ? 'active' : 'inactive'}">
-                    ${acc.active ? 'ACTIVA EN LA APP' : 'Inactiva'}
+                  <span class="flow-account-status-badge ${acc.active ? 'active' : 'inactive'}" title="${acc.active ? 'Esta cuenta genera en la app' : 'Esta cuenta no genera hasta activarla'}">
+                    ${acc.active ? 'ACTIVA' : 'INACTIVA'}
                   </span>
                 </div>
                 <div class="flow-account-meta">
                   <span class="flow-account-credits">${acc.credits}/${acc.maxCredits} créditos</span>
-                  <span class="flow-account-connection ${acc.connected ? 'connected' : 'disconnected'}" title="${acc.connected ? 'Conectado a Flow' : 'Sin conexión a Flow'}">
-                    ${acc.connected ? '● Conectado a Flow' : '○ Sin conexión a Flow'}
+                  <span class="flow-account-connection ${acc.connected ? 'connected' : 'disconnected'}" data-account="${acc.id}" title="${acc.connected ? 'Conectada a Flow' : 'Sin conexión a Flow'}">
+                    ${acc.connected ? '● Conectada a Flow' : '○ Sin conexión a Flow'}
                   </span>
                 </div>
+                <div class="flow-connection-detail" data-account-detail="${acc.id}">${escapeHtml(acc._flowDetail || `Puerto ${acc.port || FLOW_DEFAULT_PORT} · ${acc.email ? 'registrada en esta dirección' : 'sin email registrado todavía'} · verificando conexión con Flow…`)}</div>
               </div>
               <div class="flow-account-power" data-account="${acc.id}">
                 <button type="button" class="btn btn-power" data-action="toggle-power-menu" title="Opciones de cuenta">
@@ -3666,26 +3909,37 @@
               </div>
             </div>
             <div class="flow-account-details">
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-                <input type="email" placeholder="Email de la cuenta Google" value="${acc.email}"
-                  data-acct-email="${acc.id}" class="input" style="flex:2;min-width:170px;margin-bottom:8px" aria-label="Email de la cuenta Google" />
-                <input type="number" min="1024" max="65535" placeholder="Puerto" value="${acc.port || FLOW_DEFAULT_PORT}"
-                  data-acct-port="${acc.id}" class="input" style="width:86px;margin-bottom:8px" title="Puerto de la instancia flow-mcp de esta cuenta" aria-label="Puerto de la instancia flow-mcp" />
-                <input type="password" placeholder="Token (se auto-detecta)" value="${acc.token}"
-                  data-acct-token="${acc.id}" class="input" style="flex:2;min-width:150px;margin-bottom:8px" aria-label="Token de flow-mcp" />
-                <button type="button" data-action="detect-token" data-account-id="${acc.id}" class="btn btn-sm" style="height:30px">${icon('wifi', 12)} Detectar</button>
+              <div class="flow-fields">
+                <div class="flow-field">
+                  <label for="flow-email-${acc.id}">Email de la cuenta Google</label>
+                  <input type="email" id="flow-email-${acc.id}" placeholder="Email de la cuenta Google" value="${escapeHtml(acc.email || '')}"
+                    data-acct-email="${acc.id}" class="input" aria-label="Email de la cuenta Google" />
+                </div>
+                <div class="flow-field">
+                  <label for="flow-port-${acc.id}">Puerto</label>
+                  <input type="number" id="flow-port-${acc.id}" min="1024" max="65535" placeholder="Puerto" value="${acc.port || FLOW_DEFAULT_PORT}"
+                    data-acct-port="${acc.id}" class="input" title="Puerto de la instancia flow-mcp de esta cuenta" aria-label="Puerto de la instancia flow-mcp" />
+                </div>
+                <div class="flow-field flow-field-token">
+                  <label for="flow-token-${acc.id}">Token (se auto-detecta)</label>
+                  <input type="password" id="flow-token-${acc.id}" placeholder="Token (se auto-detecta)" value="${escapeHtml(acc.token || '')}"
+                    data-acct-token="${acc.id}" class="input" aria-label="Token de flow-mcp" />
+                </div>
+                <button type="button" data-action="detect-token" data-account-id="${acc.id}" class="btn btn-sm">${icon('wifi', 12)} Detectar</button>
               </div>
               <div class="flow-account-progress">
                 <div class="flow-progress-bar" style="width: ${(acc.credits / acc.maxCredits) * 100}%"></div>
               </div>
-              <div class="flow-account-stats">
-                <span>Videos: ${acc.videosGenerated}/${acc.type === 'main' ? FLOW_MAX_VIDEOS_MAIN : FLOW_MAX_VIDEOS_DAILY}</span>
-                <span class="badge ${acc.type === 'main' ? 'badge-ok' : 'badge-warn'}">${acc.type === 'main' ? '1000 créditos' : '50/día'}</span>
-                ${acc.type === 'daily' ? `<span class="mono" style="font-size:10px;color:var(--text-dim)">Reset: ${new Date(acc.lastReset + 24*60*60*1000).toLocaleTimeString()}</span>` : ''}
-              </div>
-              <div style="margin-top:8px;display:flex;gap:6px">
-                <button type="button" data-action="set-active-account" data-account-id="${acc.id}" class="btn btn-sm ${acc.active ? 'btn-primary' : 'btn-ghost'}">${acc.active ? '✓ Activa' : 'Activar'}</button>
-                ${flowAccounts.length > 1 && acc.id !== 'account-main' ? `<button type="button" data-action="remove-flow-account" data-account-id="${acc.id}" class="btn btn-sm btn-danger">${icon('trash', 12)} Eliminar</button>` : ''}
+              <div class="flow-account-foot">
+                <div class="flow-account-stats">
+                  <span>Videos: ${acc.videosGenerated}/${acc.type === 'main' ? FLOW_MAX_VIDEOS_MAIN : FLOW_MAX_VIDEOS_DAILY}</span>
+                  <span class="badge ${acc.type === 'main' ? 'badge-ok' : 'badge-warn'}">${acc.type === 'main' ? '1000 créditos' : '50/día'}</span>
+                  ${acc.type === 'daily' ? `<span class="mono" style="font-size:10px;color:var(--text-dim)">Reset: ${new Date(acc.lastReset + 24*60*60*1000).toLocaleTimeString()}</span>` : ''}
+                </div>
+                <div class="flow-account-actions">
+                  <button type="button" data-action="set-active-account" data-account-id="${acc.id}" class="btn btn-sm ${acc.active ? 'btn-primary' : 'btn-ghost'}">${acc.active ? '✓ Activa' : 'Activar'}</button>
+                  ${flowAccounts.length > 1 && acc.id !== 'account-main' ? `<button type="button" data-action="remove-flow-account" data-account-id="${acc.id}" class="btn btn-sm btn-danger">${icon('trash', 12)} Eliminar</button>` : ''}
+                </div>
               </div>
             </div>
           </div>
@@ -3697,29 +3951,59 @@
         const statuses = document.querySelectorAll('.flow-account-connection');
         for (const el of statuses) {
           el.className = 'flow-account-connection checking';
+          el.textContent = '◌ Verificando…';
         }
+        let learnedEmail = false;
         for (const acc of flowAccounts) {
           const el = document.querySelector(`.flow-account-connection[data-account="${acc.id}"]`);
-          if (!el) continue;
+          const detail = document.querySelector(`[data-account-detail="${acc.id}"]`);
+          const port = acc.port || FLOW_DEFAULT_PORT;
+          const registered = acc.email ? `Registrada: ${acc.email}` : 'Sin email registrado';
           try {
             const status = await flowStatus(acc.id);
-            const connected = status.flow?.signedIn && status.flow?.inProject;
-            el.className = 'flow-account-connection ' + (connected ? 'connected' : 'disconnected');
-            el.title = connected
-              ? `Conectado: ${status.flow?.plan || 'Free'} · ${status.flow?.credits_remaining} créditos`
-              : 'Sin conexión (verificar token/puerto)';
+            const s = (status && status.flow) || {};
+            const flowEmail = s.email || s.account_email || s.user_email || (s.account && s.account.email);
+            if (flowEmail && !acc.email) {
+              acc.email = String(flowEmail);
+              learnedEmail = true;
+              persistFlowAccounts();
+            }
+            const connected = !!(s.signedIn && s.inProject);
+            acc.connected = connected;
+            const plan = s.plan ? ` · plan ${s.plan}` : '';
+            const credits = s.credits_remaining !== undefined ? ` · ${s.credits_remaining} créditos en Flow` : '';
+            acc._flowDetail = connected
+              ? `${registered} · puerto ${port} · conectada a Flow, firmada y con proyecto abierto${plan}${credits}`
+              : s.signedIn
+                ? `${registered} · puerto ${port} · firmada en Flow, sin proyecto abierto${plan}${credits}`
+                : `${registered} · puerto ${port} · la instancia responde, pero no está firmada en Flow`;
+            if (el) {
+              el.className = 'flow-account-connection ' + (connected ? 'connected' : 'disconnected');
+              el.textContent = connected ? '● Conectada a Flow' : (s.signedIn ? '◐ Firmada, sin proyecto' : '○ Sin firmar en Flow');
+              el.title = acc._flowDetail;
+            }
+            if (detail) detail.textContent = acc._flowDetail;
           } catch (e) {
-            el.className = 'flow-account-connection disconnected';
-            el.title = `Error: ${String(e.message).slice(0, 80)}`;
+            acc.connected = false;
+            acc._flowDetail = `${registered} · puerto ${port} · sin respuesta de la instancia (revisa que flow-mcp y el proxy 8790 estén encendidos)`;
+            if (el) {
+              el.className = 'flow-account-connection disconnected';
+              el.textContent = '○ Sin conexión a Flow';
+              el.title = acc._flowDetail;
+            }
+            if (detail) detail.textContent = acc._flowDetail;
           }
         }
+        if (learnedEmail) renderFlowAccountsUI();
       }
 
       function updateFlowAccountEmail(accountId, email) {
         const acc = flowAccounts.find(a => a.id === accountId);
         if (acc) {
-          acc.email = email;
+          acc.email = String(email || '').trim();
+          acc._flowDetail = '';
           saveState();
+          renderFlowAccountsUI();
         }
       }
 
@@ -3823,25 +4107,39 @@
         const modal = document.createElement('div');
         modal.className = 'modal-backdrop';
         modal.innerHTML = `
-          <div class="modal-card" style="max-width:700px;max-height:85vh;overflow:auto">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-              <h2 style="font-size:18px;font-weight:700">Gestión de Cuentas Google Flow</h2>
-              <button type="button" class="btn btn-ghost btn-sm" id="closeFlowModal">${icon('x', 14)}</button>
+          <div class="modal-card" style="max-width:760px;max-height:88vh;overflow:auto">
+            <div class="flow-modal-head">
+              <div>
+                <h2 class="flow-modal-title">Gestión de Cuentas Google Flow</h2>
+                <div class="flow-modal-subtitle">La cuenta activa es la que genera. La rotación es automática cuando una se queda sin créditos.</div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="closeFlowModal" aria-label="Cerrar">${icon('x', 14)}</button>
             </div>
-            <div style="margin-bottom:16px;padding:12px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text-muted)">
-              <strong>Sistema de créditos:</strong> 
-              ⭐ <strong>Cuenta Principal</strong> = 1000 créditos (100 videos de 8s). 
-              🔄 <strong>Cuentas Diarias</strong> = 50 créditos/día (5 videos/día), se reinician a medianoche.
-              Video 8s = 10 créditos. La rotación es automática cuando una cuenta se queda sin créditos.
-              <br><strong>Filtro de contenido:</strong> Palabras como "nieto", "hijo", "hermano" activan el filtro. Se reintentan automáticamente con sinónimos seguros.
-              <br><strong>Instancias:</strong> una instancia de flow-mcp por cuenta Google. Levanta la segunda con
-              <code>FLOW_MCP_HOME=~/.flow-mcp-acc2 FLOW_MCP_PORT=8788 node dist/index.js</code> y haz <code>npm run login</code> en ella.
-              El <strong>token se auto-detecta</strong> del panel de cada puerto (botón "Detectar"); también funciona pegándolo a mano.
-              <br><strong>Proxy CORS:</strong> corre <code>node flow-proxy.mjs</code> (puerto 8790) — flow-mcp no envía cabeceras CORS.
+            <div class="flow-summary">
+              <span class="flow-summary-chip" id="flowActiveSummary">Activa en la app: ${escapeHtml(flowAccounts.find(a => a.active)?.email || (flowAccounts.find(a => a.active)?.type === 'main' ? 'Cuenta principal' : 'Cuenta diaria'))}</span>
+              <span class="flow-summary-chip">⭐ Principal · 1000 créditos</span>
+              <span class="flow-summary-chip">🔄 Diaria · 50 créditos/día</span>
+              <span class="flow-summary-chip">Video 8s · 10 créditos</span>
+              <span class="flow-summary-chip">Diarias se reinician a medianoche</span>
             </div>
             <div id="flowAccountsContainer"></div>
-            <div style="margin-top:16px;padding:12px;background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;position:sticky;bottom:0;z-index:2">
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <details class="flow-help">
+              <summary>Cómo funciona y ayuda técnica</summary>
+              <div class="flow-help-body">
+                <p><strong>Usa siempre la misma dirección</strong> (recomendado <code>http://127.0.0.1:9999/</code>): las cuentas registradas se guardan en el navegador por dirección, y <code>localhost:9999</code> guarda una copia separada.</p>
+                <p><strong>Sistema de créditos:</strong>
+                ⭐ <strong>Cuenta Principal</strong> = 1000 créditos (100 videos de 8s).
+                🔄 <strong>Cuentas Diarias</strong> = 50 créditos/día (5 videos/día), se reinician a medianoche.
+                Video 8s = 10 créditos. La rotación es automática cuando una cuenta se queda sin créditos.</p>
+                <p><strong>Filtro de contenido:</strong> Palabras como "nieto", "hijo", "hermano" activan el filtro. Se reintentan automáticamente con sinónimos seguros.</p>
+                <p><strong>Instancias:</strong> una instancia de flow-mcp por cuenta Google. Levanta la segunda con
+                <code>FLOW_MCP_HOME=~/.flow-mcp-acc2 FLOW_MCP_PORT=8788 node dist/index.js</code> y haz <code>npm run login</code> en ella.
+                El <strong>token se auto-detecta</strong> del panel de cada puerto (botón "Detectar"); también funciona pegándolo a mano.</p>
+                <p><strong>Proxy CORS:</strong> corre <code>node flow-proxy.mjs</code> (puerto 8790) — flow-mcp no envía cabeceras CORS.</p>
+              </div>
+            </details>
+            <div class="flow-modal-footer">
+              <div class="flow-modal-footer-actions">
                 <button type="button" class="btn btn-primary" id="addFlowAccountBtn">${icon('plus', 13)} Añadir cuenta diaria</button>
                 <button type="button" class="btn btn-ghost" id="testFlowConnectionBtn">${icon('wifi', 13)} Probar conexión activa</button>
                 <button type="button" class="btn btn-ghost" id="checkAllFlowBtn">${icon('refresh-cw', 13)} Probar todas</button>
@@ -3854,6 +4152,8 @@
 
         // Render accounts
         renderFlowAccountsUI();
+        // Descubrir email y estado de conexión de Flow al abrir el modal
+        checkAllFlowConnections().catch(() => {});
         syncFlowCredits().catch(() => {});
 
         // Event listeners
@@ -8377,13 +8677,14 @@
       // ================= Detección automática de cuentas Flow (puertos 8787-8795) =================
       async function autoDetectFlowAccounts() {
         for (let port = 8787; port <= 8795; port++) {
+          if (port === 8790) continue; // 8790 es el proxy CORS, no una cuenta
           if (flowAccounts.some(a => a.port === port)) continue;
           try {
             const res = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(1500) });
             if (res.ok) {
               const acc = {
                 id: 'account-auto-' + port,
-                email: 'Cuenta ' + port,
+                email: '', // detectada por puerto, aun sin email registrado
                 type: port === 8787 ? 'main' : 'daily',
                 credits: port === 8787 ? 1000 : 50,
                 maxCredits: port === 8787 ? 1000 : 50,

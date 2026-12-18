@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Minidrama Studio Pro - lanzador
+title Minidrama Studio Pro - lanzador de stack
 cd /d "%~dp0"
 
 echo ============================================
@@ -16,19 +16,39 @@ if errorlevel 1 (
   exit /b 1
 )
 
-rem --- 2) Proxy CORS (8790) --------------------
+rem --- 2) Chrome con perfil dedicado y depuracion (puerto 9222) -------------
+set CHROME=C:\Program Files\Google\Chrome\Application\chrome.exe
+set CHROME_PROFILE=%USERPROFILE%\flow-profile
+if exist "%CHROME%" (
+  set CHROME_UP=0
+  netstat -ano | findstr ":9222" | findstr "LISTENING" >nul
+  if not errorlevel 1 set CHROME_UP=1
+  if "%CHROME_UP%"=="1" (
+    echo [ok] Chrome con depuracion ya corria en 9222
+  ) else (
+    start "" /min "%CHROME%" --remote-debugging-port=9222 --user-data-dir="%CHROME_PROFILE%"
+    echo [ok] Chrome con depuracion lanzado en 9222 (perfil: %CHROME_PROFILE%)
+    echo [IMPORTANTE] Inicia sesion en Google y abre https://flow.google.com en esa ventana.
+  )
+) else (
+  echo [AVISO] No encuentro Chrome en %CHROME%
+)
+
+rem --- 3) Proxy CORS (8790) --------------------
 set PROXY_UP=0
 netstat -ano | findstr ":8790" | findstr "LISTENING" >nul
 if not errorlevel 1 set PROXY_UP=1
 if "%PROXY_UP%"=="1" (
   echo [ok] proxy CORS ya corria en 8790
 ) else (
-  start "flow-proxy" /min /d "%~dp0." node flow-proxy.mjs
+  start "" /min /d "%~dp0." node flow-proxy.mjs
   echo [ok] proxy CORS lanzado en 8790
 )
 
-rem --- 3) Instancia flow-mcp principal (8787) --
+rem --- 4) Instancia flow-mcp principal (8787) con perfil dedicado --
 set FLOWMCP=%USERPROFILE%\flow-mcp
+set FLOW_MCP_HOME=%USERPROFILE%\flow-mcp-home
+set FLOW_MCP_PORT=8787
 if exist "%FLOWMCP%\dist\index.js" (
   set MCP_UP=0
   netstat -ano | findstr ":8787" | findstr "LISTENING" >nul
@@ -36,8 +56,8 @@ if exist "%FLOWMCP%\dist\index.js" (
   if "%MCP_UP%"=="1" (
     echo [ok] flow-mcp ya corria en 8787
   ) else (
-    start "flow-mcp-8787" /min /d "%FLOWMCP%" node dist\index.js
-    echo [ok] instancia flow-mcp lanzada en 8787
+    start "" /min /d "%FLOWMCP%" node dist\index.js
+    echo [ok] instancia flow-mcp lanzada en 8787 (home: %FLOW_MCP_HOME%)
   )
 ) else (
   echo [AVISO] No encuentro %FLOWMCP%\dist\index.js
@@ -46,7 +66,18 @@ if exist "%FLOWMCP%\dist\index.js" (
   echo         cd "%FLOWMCP%" ^&^& npm install ^&^& npm run build ^&^& npm run login
 )
 
-rem --- 4) Esperar al servicio y abrir ----------
+rem --- 5) Servidor simple en puerto 9999 (sin cache de Brave) -------------
+set WEB_UP=0
+netstat -ano | findstr ":9999" | findstr "LISTENING" >nul
+if not errorlevel 1 set WEB_UP=1
+if "%WEB_UP%"=="1" (
+  echo [ok] servidor web ya corria en 9999
+) else (
+  start "" /min /d "%~dp0." python servidor_simple.py
+  echo [ok] servidor web lanzado en 9999
+)
+
+rem --- 6) Esperar a flow-mcp --------------------------------------
 echo Esperando a flow-mcp en http://127.0.0.1:8787/ ...
 set /a INTENTOS=0
 :esperar
@@ -62,9 +93,14 @@ goto abrir
 echo [ok] flow-mcp responde.
 
 :abrir
-start "" "http://127.0.0.1:8787/"
+echo Abriendo app en http://127.0.0.1:9999/ (puerto limpio, sin cache de Brave)
+start "" "C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe" "http://127.0.0.1:9999/"
 echo.
-echo Stack listo: http://127.0.0.1:8787/
+echo Stack listo:
+echo   flow-mcp:     http://127.0.0.1:8787/
+echo   proxy CORS:    http://127.0.0.1:8790/
+echo   App (web):     http://127.0.0.1:9999/
+echo.
 echo (cierra esta ventana cuando quieras; los servidores quedan en sus ventanas minimizadas)
 ping -n 5 127.0.0.1 >nul
 endlocal

@@ -17,20 +17,25 @@ if errorlevel 1 (
 )
 
 rem --- 2) Chrome con perfil dedicado y depuracion -------------
-set CHROME=C:\Program Files\Google\Chrome\Application\chrome.exe
+set CHROME=
+if exist "C:\Program Files\Google\Chrome\Application\chrome.exe" (
+  set CHROME="C:\Program Files\Google\Chrome\Application\chrome.exe"
+) else if exist "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe" (
+  set CHROME="C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
+)
 set CHROME_PROFILE=%USERPROFILE%\flow-profile
-if exist "%CHROME%" (
+if defined CHROME (
   set CHROME_UP=0
   netstat -ano | findstr ":9222" | findstr "LISTENING" >nul
   if not errorlevel 1 set CHROME_UP=1
   if "%CHROME_UP%"=="1" (
     echo [ok] Chrome con depuracion ya corria en 9222
   ) else (
-    start "" /min "%CHROME%" --remote-debugging-port=9222 --user-data-dir="%CHROME_PROFILE%"
+    start "" /min %CHROME% --remote-debugging-port=9222 --user-data-dir="%CHROME_PROFILE%"
     echo [ok] Chrome con depuracion lanzado en 9222
   )
 ) else (
-  echo [AVISO] No encuentro Chrome en %CHROME%
+  echo [AVISO] No encuentro Chrome. Se usara el navegador predeterminado.
 )
 
 rem --- 3) Proxy CORS (8790) --------------------
@@ -60,6 +65,9 @@ if exist "%FLOWMCP%\dist\index.js" (
   )
 ) else (
   echo [AVISO] No encuentro flow-mcp en %FLOWMCP%
+  echo         Instala flow-mcp asi:
+  echo         git clone https://github.com/GTAI-1/flow-mcp "%FLOWMCP%"
+  echo         cd "%FLOWMCP%" ^&^& npm install ^&^& npm run build ^&^& npm run login
 )
 
 rem --- 5) Servidor web en puerto 9999 ------------
@@ -90,7 +98,11 @@ echo [ok] flow-mcp responde.
 
 :abrir
 echo Abriendo en Chrome: http://127.0.0.1:9999/ (puerto limpio, sin cache de Brave)
-start "" "%CHROME%" "http://127.0.0.1:9999/"
+if defined CHROME (
+  start "" %CHROME% "http://127.0.0.1:9999/"
+) else (
+  start "" "http://127.0.0.1:9999/"
+)
 echo.
 echo Stack listo:
 echo   flow-mcp:     http://127.0.0.1:8787/

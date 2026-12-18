@@ -919,8 +919,8 @@
       background: var(--bg-input);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 8px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
       transition: border-color 140ms var(--ease-spring), background 140ms var(--ease-spring);
     }
     .flow-account-card.active {
@@ -929,41 +929,95 @@
     }
     .flow-account-header {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
-      gap: 12px;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .flow-account-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
     }
     .flow-account-name {
       font-weight: 600;
       color: var(--text-main);
+      font-size: 13px;
+    }
+    .flow-account-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .flow-account-badge.ok {
+      background: rgba(46, 160, 67, 0.12);
+      color: var(--cue-green);
+      border: 1px solid rgba(46, 160, 67, 0.25);
+    }
+    .flow-account-badge.warn {
+      background: rgba(229, 160, 13, 0.12);
+      color: var(--cue-amber);
+      border: 1px solid rgba(229, 160, 13, 0.25);
+    }
+    .flow-account-credits {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .flow-account-status-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .flow-account-status-badge.active {
+      background: rgba(46, 160, 67, 0.12);
+      color: var(--cue-green);
+      border: 1px solid rgba(46, 160, 67, 0.25);
+    }
+    .flow-account-status-badge.inactive {
+      background: rgba(100, 116, 139, 0.12);
+      color: var(--text-dim);
+      border: 1px solid rgba(100, 116, 139, 0.25);
     }
     .flow-account-power {
       position: relative;
+      display: flex;
+      align-items: center;
     }
     .btn-power {
-      width: 32px;
-      height: 32px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       background: linear-gradient(135deg, #10b981, #059669);
       color: #fff;
       border: none;
-      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
       transition: transform 0.15s, box-shadow 0.15s;
       display: flex;
       align-items: center;
       justify-content: center;
+      font-size: 9px;
     }
     .btn-power:hover {
-      transform: scale(1.05);
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.6);
+      transform: scale(1.08);
+      box-shadow: 0 3px 8px rgba(16, 185, 129, 0.4);
     }
     .btn-power:active {
       transform: scale(0.95);
     }
     .btn-power svg {
-      width: 14px;
-      height: 14px;
+      width: 10px;
+      height: 10px;
       stroke: #fff;
     }
     .power-menu {
@@ -1043,16 +1097,16 @@
     }
     .flow-connection-status {
       display: inline-flex;
-      width: 10px;
-      height: 10px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      margin-left: 8px;
+      margin-left: 6px;
       background: var(--border-strong);
       transition: background 0.3s, box-shadow 0.3s;
     }
     .flow-connection-status.connected {
       background: var(--cue-green);
-      box-shadow: 0 0 8px var(--cue-green);
+      box-shadow: 0 0 6px var(--cue-green);
     }
     .flow-connection-status.checking {
       background: var(--cue-amber);
@@ -1243,7 +1297,10 @@
 
       <div class="dropdown">
         <button id="btnFlowMenu" type="button" class="btn btn-sm" aria-haspopup="true" aria-expanded="false">
-          <span>${icon('play', 12)} Flow</span>
+          <span class="flow-status-indicator" style="display:inline-flex;align-items:center;gap:6px;">
+            <span class="flow-status-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cue-green);box-shadow:0 0 6px var(--cue-green);"></span>
+            <span>Flow · ON</span>
+          </span>
           <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg>
         </button>
         <div class="dropdown-menu" id="flowMenu" role="menu" style="display:none;position:absolute;min-width:220px;background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;box-shadow:var(--shadow-lg);z-index:100;padding:4px">
@@ -1251,9 +1308,9 @@
           <button type="button" class="dropdown-item" role="menuitem" data-action="flow-accounts" style="width:100%;text-align:left;padding:8px 12px;background:none;border:none;color:var(--text-main);cursor:pointer;border-radius:4px;font-size:12px">${icon('users', 12)} Gestionar cuentas (50 créditos/día)</button>
           <button type="button" class="dropdown-item" role="menuitem" data-action="flow-export-capcut" style="width:100%;text-align:left;padding:8px 12px;background:none;border:none;color:var(--text-main);cursor:pointer;border-radius:4px;font-size:12px">${icon('download', 12)} Exportar CapCut</button>
         </div>
-      </div>
+        </div>
 
-      <select id="themeSelect" aria-label="Tema de interfaz" class="select select-compact">
+        <select id="themeSelect" aria-label="Tema de interfaz" class="select select-compact">
         <option value="cinema">Oscuro NLE</option>
         <option value="paper">Papel Claro</option>
         <option value="oxide">Óxido Cálido</option>
@@ -3532,11 +3589,15 @@
         container.innerHTML = flowAccounts.map((acc, idx) => `
           <div class="flow-account-card ${acc.active ? 'active' : ''}" data-account-id="${acc.id}">
             <div class="flow-account-header">
-              <span class="flow-account-name">
-                ${acc.type === 'main' ? '⭐' : '🔄'} ${escapeHtml(acc.email || `Cuenta ${acc.type}`)}
-                ${acc.active ? '<span class="badge badge-ok">ACTIVA</span>' : ''}
-                <span class="flow-connection-status" data-account="${acc.id}"></span>
-              </span>
+              <div class="flow-account-info">
+                <span class="flow-account-name">
+                  ${acc.type === 'main' ? '⭐' : '🔄'} ${escapeHtml(acc.email || `Cuenta ${acc.type}`)}
+                </span>
+                <span class="flow-account-badge ${acc.active ? 'active' : 'inactive'}">
+                  ${acc.active ? 'Activa' : 'Inactiva'}
+                </span>
+                <span class="flow-account-credits">${acc.credits}/${acc.maxCredits} créditos</span>
+              </div>
               <div class="flow-account-power" data-account="${acc.id}">
                 <button type="button" class="btn btn-power" data-action="toggle-power-menu" title="Opciones de cuenta">
                   ${icon('power', 14)}
@@ -3549,9 +3610,6 @@
                   ${flowAccounts.length > 1 && acc.id !== 'account-main' ? `<button type="button" role="menuitem" data-action="remove-flow-account" data-account-id="${acc.id}" class="danger">${icon('trash', 12)} Eliminar cuenta</button>` : ''}
                 </div>
               </div>
-              <span class="flow-account-status ${acc.credits >= FLOW_CREDITS_PER_VIDEO ? 'ok' : 'low'}">
-                ${acc.credits}/${acc.maxCredits} créditos
-              </span>
             </div>
             <div class="flow-account-details">
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -8186,6 +8244,68 @@
       }
       renderAll();
       hydrateFromIndexedDb();
+
+      // ================= Sincronización automática de créditos (cada 30 s) =================
+      let creditSyncInterval = null;
+      function startCreditSync() {
+        if (creditSyncInterval) clearInterval(creditSyncInterval);
+        creditSyncInterval = setInterval(async () => {
+          const acc = getActiveFlowAccount();
+          if (!acc) return;
+          const dot = document.getElementById('flowConnDot');
+          const val = document.getElementById('flowCreditValue');
+          // Verificar conexión al health de flow-mcp
+          let connected = false;
+          try {
+            const res = await fetch(`http://127.0.0.1:${acc.port}/api/health`, { signal: AbortSignal.timeout(2000) });
+            connected = res.ok;
+          } catch (e) { connected = false; }
+          if (dot) {
+            dot.style.background = connected ? 'var(--cue-green)' : 'var(--cue-red)';
+            dot.style.animation = connected ? '' : 'none';
+          }
+          if (!connected) {
+            if (val) val.textContent = 'sin conexión';
+            return;
+          }
+          try {
+            await syncFlowCredits(acc.id);
+            if (val) val.textContent = acc.credits;
+          } catch (e) {
+            if (val) val.textContent = '--';
+          }
+        }, 30000);
+      }
+      startCreditSync();
+
+      // ================= Detección automática de cuentas Flow (puertos 8787-8795) =================
+      async function autoDetectFlowAccounts() {
+        for (let port = 8787; port <= 8795; port++) {
+          if (flowAccounts.some(a => a.port === port)) continue;
+          try {
+            const res = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(1500) });
+            if (res.ok) {
+              const acc = {
+                id: 'account-auto-' + port,
+                email: 'Cuenta ' + port,
+                type: port === 8787 ? 'main' : 'daily',
+                credits: port === 8787 ? 1000 : 50,
+                maxCredits: port === 8787 ? 1000 : 50,
+                videosGenerated: 0,
+                active: flowAccounts.length === 0,
+                token: '',
+                port: port,
+                lastReset: Date.now()
+              };
+              flowAccounts.push(acc);
+              showToast('Cuenta Flow detectada en puerto ' + port, 'ok');
+            }
+          } catch (e) { /* puerto sin servicio */ }
+        }
+        saveState();
+        renderFlowAccountsUI();
+      }
+      setTimeout(autoDetectFlowAccounts, 2000);
 
       // Export parser function to global scope
       window.parseMinidramaMD = parseMinidramaMD;
